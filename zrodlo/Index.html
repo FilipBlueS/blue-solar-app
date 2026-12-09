@@ -658,6 +658,16 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
     <p class="msg" id="rozMsg" role="status"></p>
   </section>
   <section id="lukiSec" hidden style="margin-bottom:20px"><h2>Luki w grafiku w najbliższym tygodniu</h2><p class="hint">Dni bez nikogo w grafiku. Ułóż je w zakładce „Grafiki”.</p><ul class="dlist" id="lukiList"></ul></section>
+  <section id="wSec" style="margin-bottom:20px">
+      <h2>Ostrzeżenia dla pracownic</h2>
+      <p class="hint">Pracownica widzi je w swoim panelu, bez możliwości zmiany. Zniknie samo po wybranym czasie. Najwyżej 3 na osobę: po drugim pracownica widzi „ostatnia szansa”, trzecie oznacza zwolnienie.</p>
+      <input type="hidden" id="wId">
+      <div class="g"><div><label for="wImie">Pracownica</label><select id="wImie"></select></div><div><label for="wDni">Zniknie po</label><select id="wDni"><option value="7">7 dniach</option><option value="14">14 dniach</option><option value="30" selected>30 dniach</option><option value="90">3 miesiącach</option><option value="180">6 miesiącach</option><option value="365">roku</option><option value="0">nie znika (usuwasz ręcznie)</option></select></div></div>
+      <div class="fld"><label for="wTresc">Treść</label><textarea id="wTresc" rows="3" placeholder="np. Spóźnienie na otwarcie salonu 05.12"></textarea></div>
+      <button type="button" class="save dark" id="wAdd">Zapisz ostrzeżenie</button> <button type="button" class="ghost" id="wCancel" hidden>Anuluj edycję</button>
+      <p class="msg" id="wMsg" role="status"></p>
+      <ul class="dlist" id="wList"></ul>
+    </section>
   <div class="docs">
     <section>
       <h2>Ogłoszenia dla pracownic</h2>
@@ -667,16 +677,6 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
       <button type="button" class="save dark" id="oAdd">Opublikuj</button>
       <p class="msg" id="oMsg" role="status"></p>
       <ul class="dlist" id="oList"></ul>
-    </section>
-    <section>
-      <h2>Ostrzeżenia dla pracownic</h2>
-      <p class="hint">Pracownica widzi je w swoim panelu, bez możliwości zmiany. Zniknie samo po wybranym czasie. Najwyżej 3 na osobę: po drugim pracownica widzi „ostatnia szansa”, trzecie oznacza zwolnienie.</p>
-      <input type="hidden" id="wId">
-      <div class="g"><div><label for="wImie">Pracownica</label><select id="wImie"></select></div><div><label for="wDni">Zniknie po</label><select id="wDni"><option value="7">7 dniach</option><option value="14">14 dniach</option><option value="30" selected>30 dniach</option><option value="90">3 miesiącach</option><option value="180">6 miesiącach</option><option value="365">roku</option><option value="0">nie znika (usuwasz ręcznie)</option></select></div></div>
-      <div class="fld"><label for="wTresc">Treść</label><textarea id="wTresc" rows="3" placeholder="np. Spóźnienie na otwarcie salonu 05.12"></textarea></div>
-      <button type="button" class="save dark" id="wAdd">Zapisz ostrzeżenie</button> <button type="button" class="ghost" id="wCancel" hidden>Anuluj edycję</button>
-      <p class="msg" id="wMsg" role="status"></p>
-      <ul class="dlist" id="wList"></ul>
     </section>
     <div>
       <section id="powSec" hidden>
