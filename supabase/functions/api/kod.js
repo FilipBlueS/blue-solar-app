@@ -1315,5 +1315,6 @@ function sprawdzZamkniecia() {
 }
 
 export const __SH = SH;
+export const __cron = { sprawdzZamkniecia };
 export function __reset() { _rows = {}; _hdrOk = null; for (const k in _hdr) delete _hdr[k]; _karty = null; _kartyOd = ''; _rozM = null; }
 export const __fns = { start, zaloguj, zalogujBiuro, zalogujPanel, powiadomienia, przeczytajPowiadomienia, biuro, zapiszBiuro, usunBiuro, odblokuj, logowania, kafelkiSzefa, roznice, rozstrzygnijRoznice, dopiszKorekte, korekty, dzien, zapiszKarte, ogloszenia, przeczytaj, ogloszeniaBiuro, dodajOgloszenie, usunOgloszenie, dodatkowe, dodajDodatkowe, usunDodatkowe, dodatkoweBiuro, mojPanel, kp, kpDodaj, kpUsun, rozpiska, poprawka, kartyDok, pracownice, zapiszPracownice, usunPracownice, eksport, mojeDok, dokSzef, dokDodaj, dokUsun, dokPlik, dokPodpisz, dokPodpis, usterki, zglosUsterke, zmienUsterke, rokPracy, dyspozycyjnosc, zapiszDyspozycyjnosc, grafik, zapiszZmiane, usunZmiane, kopiujGrafik, lukiTydzien, zadaniaDzis, odhaczZadanie, czystoscMiesiac, zapiszZadaniaCzystosci, kartaPracy, zapiszKartePracy, ranking };

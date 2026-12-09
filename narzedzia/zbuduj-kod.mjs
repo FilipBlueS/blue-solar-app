@@ -9,6 +9,7 @@ import { SpreadsheetApp, CacheService, PropertiesService, LockService, Utilities
 `;
 const tail = `
 export const __SH = SH;
+export const __cron = { sprawdzZamkniecia };
 export function __reset() { _rows = {}; _hdrOk = null; for (const k in _hdr) delete _hdr[k]; _karty = null; _kartyOd = ''; _rozM = null; }
 export const __fns = { ${fns.map(f => f).join(", ")} };
 `;

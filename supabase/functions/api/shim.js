@@ -115,7 +115,8 @@ export const LockService = { getScriptLock: () => ({ waitLock() {}, tryLock: () 
 const TZ_PARTS = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "short", hourCycle: "h23" });
 export function fmt(d, pattern) {
   const p = {}; TZ_PARTS.formatToParts(d).forEach(x => { p[x.type] = x.value; });
-  return pattern.replace(/yyyy|MM|dd|HH|mm|ss/g, t => ({ yyyy: p.year, MM: p.month, dd: p.day, HH: p.hour, mm: p.minute, ss: p.second })[t]);
+  const m = { yyyy: p.year, MM: p.month, dd: p.day, HH: p.hour, mm: p.minute, ss: p.second, H: String(+p.hour), d: String(+p.day), M: String(+p.month) };
+  return pattern.replace(/yyyy|MM|dd|HH|mm|ss|H|d|M/g, t => m[t]);
 }
 const signed = buf => Array.from(buf, b => (b > 127 ? b - 256 : b));
 const unsigned = arr => Buffer.from(arr.map(b => (b < 0 ? b + 256 : b)));

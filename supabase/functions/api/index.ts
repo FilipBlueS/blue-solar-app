@@ -53,11 +53,48 @@ const db = {
   },
 };
 
+// ---- zadania w tle dla skryptu Google (import danych, maile, kopia, 21:00). Chronione kluczem. ----
+const KLUCZ = Deno.env.get("IMPORT_KLUCZ") || "";
+async function admin(b: any): Promise<Response> {
+  if (!KLUCZ || b.klucz !== KLUCZ) return Response.json({ blad: "Zły klucz." }, { status: 403 });
+  try {
+    switch (b.akcja) {
+      case "import": return Response.json(await sql.begin(async tx => {
+        await tx`select pg_advisory_xact_lock(4242)`;
+        const wynik: Record<string, number> = {};
+        for (const [k, rows] of Object.entries(b.arkusze || {}) as [string, string[][]][]) {
+          await tx`delete from arkusze_wiersze where arkusz = ${k}`;
+          const r = rows.map((w, nr) => ({ arkusz: k, nr, w }));
+          for (let i = 0; i < r.length; i += 500) await tx`insert into arkusze_wiersze ${tx(r.slice(i, i + 500), "arkusz", "nr", "w")}`;
+          wynik[k] = r.length;
+        }
+        for (const [k, v] of Object.entries(b.wlasciwosci || {})) await tx`insert into kv (klucz, wartosc) values (${"p:" + k}, ${String(v)}) on conflict (klucz) do update set wartosc = excluded.wartosc, wygasa = null`;
+        for (const f of b.pliki || []) await tx`insert into pliki (id, nazwa, mime, dane) values (${f.id}, ${f.nazwa}, ${f.mime}, ${Uint8Array.from(atob(f.b64), c => c.charCodeAt(0))}) on conflict (id) do nothing`;
+        if (b.arkusze) await tx`delete from kv where klucz like 'c:%'`;
+        return { ok: true, wynik };
+      }));
+      case "maile": return Response.json({ maile: await sql`select id, do_kogo, temat, tresc from maile where wyslano is null and coalesce(blad,'') = '' order by id limit 50` });
+      case "maileWyslane":
+        for (const m of b.wyniki || []) await sql`update maile set wyslano = ${m.blad ? null : new Date()}, blad = ${m.blad || null} where id = ${m.id}`;
+        return Response.json({ ok: true });
+      case "zrzut": {
+        const rows = await sql`select arkusz, nr, w from arkusze_wiersze order by arkusz, nr`;
+        const arkusze: Record<string, string[][]> = {};
+        for (const r of rows) (arkusze[r.arkusz] ||= []).push(r.w);
+        return Response.json({ arkusze, czas: new Date().toISOString() });
+      }
+      case "cron": return Response.json({ wynik: await wywolaj(db, String(b.fn), [], true) });
+      default: return Response.json({ blad: "Nieznana akcja." }, { status: 400 });
+    }
+  } catch (e) { console.error("admin", b.akcja, e); return Response.json({ blad: String((e as Error)?.message || e) }, { status: 500 }); }
+}
+
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization, apikey, x-client-info", "access-control-allow-methods": "POST, OPTIONS" };
 
 Deno.serve(async req => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   let body: any; try { body = await req.json(); } catch { return Response.json({ blad: "Złe zapytanie." }, { status: 400, headers: CORS }); }
+  if (body.klucz !== undefined) return admin(body);
   const t0 = Date.now();
   try {
     const wynik = await wywolaj(db, String(body.fn || ""), Array.isArray(body.args) ? body.args : []);

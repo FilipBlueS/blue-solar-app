@@ -13,12 +13,12 @@ function nowyCtx(dane) {
 }
 
 // Jedno przebiegnięcie funkcji. Gdy zabraknie arkusza/pliku – doładowuje i powtarza.
-async function przebieg(db, fn, args, dane, tx) {
+async function przebieg(db, fn, args, dane, tx, tabela) {
   for (let proba = 0; proba < 25; proba++) {
     const c = nowyCtx(dane);
     setCtx(c); kod.__reset();
     let wynik, blad = null;
-    try { wynik = kod.__fns[fn](...args); } catch (e) { blad = e; }
+    try { wynik = tabela[fn](...args); } catch (e) { blad = e; }
     setCtx(null);
     if (c.missing.length) {
       for (const [kind, key] of c.missing) {
@@ -34,17 +34,18 @@ async function przebieg(db, fn, args, dane, tx) {
   throw new Error("Za dużo doładowań danych.");
 }
 
-export async function wywolaj(db, fn, args) {
-  if (!Object.prototype.hasOwnProperty.call(kod.__fns, fn)) throw new Error("Nieznana funkcja.");
+export async function wywolaj(db, fn, args, cron) {
+  const tabela = cron ? kod.__cron : kod.__fns;
+  if (!Object.prototype.hasOwnProperty.call(tabela, fn)) throw new Error("Nieznana funkcja.");
   const start = potrzebne.get(fn) || [];
   const dane = { sheets: await db.wczytajArkusze(start), kv: await db.wczytajKv(), files: new Map() };
-  let r = await przebieg(db, fn, args, dane, null);
+  let r = await przebieg(db, fn, args, dane, null, tabela);
   if (r.zmiany.length || r.c.newFiles.length) {
     // zapis: powtórka pod blokadą na świeżych danych, żeby dwie osoby naraz niczego sobie nie nadpisały
     r = await db.wTransakcji(async tx => {
       const klucze = Object.keys(r.c.sheets);
       const swieze = { sheets: await db.wczytajArkusze(klucze, tx), kv: await db.wczytajKv(tx), files: dane.files };
-      const r2 = await przebieg(db, fn, args, swieze, tx);
+      const r2 = await przebieg(db, fn, args, swieze, tx, tabela);
       for (const [k, s] of r2.zmiany) await db.zapiszArkusz(k, s, tx);
       for (const [id, f] of r2.c.newFiles) await db.zapiszPlik(id, f, tx);
       await db.zapiszKv(r2.c.kvDirty, tx);
