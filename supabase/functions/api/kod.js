@@ -705,11 +705,15 @@ function usunOgloszenie(token, id) {
 
 /* ================= OSTRZEŻENIA (Filip 2026-12-09) =================
    Biuro (szef i menager) dodaje ostrzeżenie dla pracownicy, może je poprawić i wybrać, po ilu dniach zniknie.
-   Pracownica widzi swoje aktywne ostrzeżenia w panelu, bez możliwości edycji. */
+   Pracownica widzi swoje aktywne ostrzeżenia w panelu, bez możliwości edycji.
+   Najwyżej 3 aktywne na osobę: po 2. pracownica widzi „ostatnia szansa”, 3. oznacza zwolnienie. */
+const OSTRZ_MAX = 3;
 const OSTRZ_DNI = [7, 14, 30, 90, 180, 365];
-function ostrzWiersz_(r) { return {id: r[0], dodano: r[1], autor: r[2], imie: r[3], tresc: r[4], wazneDo: r[5], zmieniono: r[6], aktywne: !r[5] || r[5] >= today()}; }
-function ostrzezeniaBiuro(token) { wymagajSzefa_(sesja_(token)); return rows_('ostrz').filter(r => r[0]).map(ostrzWiersz_).reverse(); }
-function mojeOstrzezenia_(imie) { const t = today(); return rows_('ostrz').filter(r => r[0] && r[3] === imie && (!r[5] || r[5] >= t)).map(r => ({dodano: r[1].slice(0, 10), tresc: r[4], wazneDo: r[5]})).reverse(); }
+const ostrzAkt_ = r => r[0] && (!r[5] || r[5] >= today());
+function ostrzWiersz_(r, all) { const akt = all.filter(x => ostrzAkt_(x) && x[3] === r[3]).sort((x, y) => x[1] < y[1] ? -1 : 1);
+  return {id: r[0], dodano: r[1], autor: r[2], imie: r[3], tresc: r[4], wazneDo: r[5], zmieniono: r[6], aktywne: ostrzAkt_(r), nr: akt.indexOf(r) + 1, ile: akt.length}; }
+function ostrzezeniaBiuro(token) { wymagajSzefa_(sesja_(token)); const all = rows_('ostrz'); return all.filter(r => r[0]).map(r => ostrzWiersz_(r, all)).reverse(); }
+function mojeOstrzezenia_(imie) { return rows_('ostrz').filter(r => ostrzAkt_(r) && r[3] === imie).sort((x, y) => x[1] < y[1] ? -1 : 1).map((r, i) => ({nr: i + 1, dodano: r[1].slice(0, 10), tresc: r[4], wazneDo: r[5]})).reverse(); }
 function zapiszOstrzezenie(token, o) {
   const s = sesja_(token); wymagajSzefa_(s); o = o || {};
   const imie = String(o.imie || '').trim(), tresc = String(o.tresc || '').trim().slice(0, 2000);
@@ -720,6 +724,7 @@ function zapiszOstrzezenie(token, o) {
   return withLock_(() => {
     const all = rows_('ostrz'), i = o.id ? all.findIndex(r => r[0] === o.id) : -1;
     if (o.id && i < 0) throw new Error('Nie ma już tego ostrzeżenia.');
+    if (i < 0 && all.filter(r => ostrzAkt_(r) && r[3] === imie).length >= OSTRZ_MAX) throw new Error(imie + ' ma już ' + OSTRZ_MAX + ' ostrzeżenia. Kolejnego nie da się dodać.');
     const dodano = i >= 0 ? all[i][1] : teraz().slice(0, 16), od = new Date(dodano.slice(0, 10) + 'T12:00:00');
     const wazneDo = dni ? ymd(new Date(od.getTime() + dni * 864e5)) : '';
     const row = [i >= 0 ? all[i][0] : Utilities.getUuid().slice(0, 12), dodano, i >= 0 ? all[i][2] : s.imie, imie, tresc, wazneDo, i >= 0 ? teraz().slice(0, 16) + ' (' + s.imie + ')' : ''];

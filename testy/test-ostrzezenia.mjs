@@ -12,3 +12,5 @@ const a = (await call("zalogujPanel", "Ania", "482915")).token;
 const p = await call("mojPanel", a); console.log("panel Ani:", JSON.stringify(p.ostrzezenia));
 console.log("pracownica nie może dodać:", (await call("zapiszOstrzezenie", a, { imie: "Ania", tresc: "x", dni: 7 })).BLAD);
 console.log("usuń:", (await call("usunOstrzezenie", t, l[0].id)).length, JSON.stringify((await call("mojPanel", a)).ostrzezenia));
+for (let i = 1; i <= 4; i++) { const r = await call("zapiszOstrzezenie", t, { imie: "Ania", tresc: "nr " + i, dni: 30 }); console.log("dodaj", i, r.BLAD || r[0].nr + "/" + r[0].ile); }
+console.log("panel:", JSON.stringify((await call("mojPanel", a)).ostrzezenia.map(w => w.nr + ":" + w.tresc)));
