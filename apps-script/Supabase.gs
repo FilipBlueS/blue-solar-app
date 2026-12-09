@@ -6,10 +6,17 @@
  *  - supaPrzelacz     – DZIEŃ PRZEŁĄCZENIA: nowa aplikacja staje się główną, arkusze i rozpiski wypełniają się z niej
  */
 const SUPA_URL = 'https://areohtxoejjvwedbjioz.supabase.co/functions/v1/api';
-const SUPA_KLUCZ = 'WPISZ_KLUCZ';
 
-function supa_(o) {
-  o.klucz = SUPA_KLUCZ;
+/* Klucz losuje ten skrypt przy pierwszym uruchomieniu i zapisuje we Właściwościach skryptu. Nikt go nie przepisuje ręcznie. */
+function supaKlucz_() {
+  const pr = PropertiesService.getScriptProperties(); let k = pr.getProperty('SUPA_KLUCZ');
+  if (k) return k;
+  k = Utilities.getUuid() + Utilities.getUuid();
+  supaWyslij_({akcja: 'rejestracja', klucz: k});
+  pr.setProperty('SUPA_KLUCZ', k); return k;
+}
+function supa_(o) { o.klucz = supaKlucz_(); return supaWyslij_(o); }
+function supaWyslij_(o) {
   const r = UrlFetchApp.fetch(SUPA_URL, {method: 'post', contentType: 'application/json', payload: JSON.stringify(o), muteHttpExceptions: true});
   const t = r.getContentText(); let j = {}; try { j = JSON.parse(t); } catch (e) {}
   if (r.getResponseCode() !== 200 || j.blad) throw new Error('Supabase: ' + r.getResponseCode() + ' ' + (j.blad || t.slice(0, 300)));

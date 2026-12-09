@@ -54,9 +54,21 @@ const db = {
 };
 
 // ---- zadania w tle dla skryptu Google (import danych, maile, kopia, 21:00). Chronione kluczem. ----
-const KLUCZ = Deno.env.get("IMPORT_KLUCZ") || "";
+// Klucz zna tylko skrypt Google szefa: skrypt sam go losuje i rejestruje (raz, w krótkim oknie otwartym przez administratora).
+// W bazie trzymamy tylko skrót SHA-256 klucza.
+async function sha(t: string) { return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t))), b => b.toString(16).padStart(2, "0")).join(""); }
 async function admin(b: any): Promise<Response> {
-  if (!KLUCZ || b.klucz !== KLUCZ) return Response.json({ blad: "Zły klucz." }, { status: 403 });
+  const k = String(b.klucz || "");
+  if (k.length < 32) return Response.json({ blad: "Zły klucz." }, { status: 403 });
+  const [zap] = await sql`select wartosc from kv where klucz = 'p:SUPA_KLUCZ_H'`;
+  if (b.akcja === "rejestracja") {
+    const [okno] = await sql`select wartosc from kv where klucz = 'p:SUPA_REJ_DO' and wartosc::timestamptz > now()`;
+    if (zap || !okno) return Response.json({ blad: "Rejestracja zamknięta." }, { status: 403 });
+    await sql`insert into kv (klucz, wartosc) values ('p:SUPA_KLUCZ_H', ${await sha(k)})`;
+    await sql`delete from kv where klucz = 'p:SUPA_REJ_DO'`;
+    return Response.json({ ok: true });
+  }
+  if (!zap || zap.wartosc !== await sha(k)) return Response.json({ blad: "Zły klucz." }, { status: 403 });
   try {
     switch (b.akcja) {
       case "import": return Response.json(await sql.begin(async tx => {
