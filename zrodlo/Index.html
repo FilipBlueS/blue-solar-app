@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="pl"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blue Solar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* Blue Solar – obsługa salonów. Dwie wyraźnie rozdzielone części:
+   pracownica (niebieski pasek): wybór salonu → imię + PIN → praca w salonie i Moje dokumenty
+   szef (grafitowy pasek „Panel szefa”): osobne logowanie PIN-em → salony, rozpiski, dokumenty pracownic, pracownice */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f2f4f8,#0a0e18);--card:light-dark(#ffffff,#131a2b);--ink:light-dark(#101828,#eef1f7);--mut:light-dark(#667085,#98a2b3);
+ --line:light-dark(#e4e7ec,#263047);--pan:light-dark(#f7f8fb,#0f1524);--blue:light-dark(#0b4dd8,#6d97ff);--blueSoft:light-dark(#eaf0ff,#17244a);
+ --onblue:#fff;--boss:light-dark(#1d2433,#1b2336);--sun:light-dark(#f59e0b,#fbbf24);--sunSoft:light-dark(#fff6e0,#3a2c08);
+ --ok:light-dark(#067647,#3fd28b);--okSoft:light-dark(#e7f6ee,#0f2a1e);--bad:light-dark(#c4320a,#ff6b5f);--badSoft:light-dark(#fdecea,#3b1517);
+ --sh:0 1px 2px rgb(16 24 40/.05),0 1px 3px rgb(16 24 40/.07);--f:Figtree,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+.zlist{list-style:none;margin:0 0 12px;padding:0}.zlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:8px 0;border-top:1px solid var(--line)}
+.zlist .chk{align-items:flex-start;margin:0}.zlist .chk input{margin-top:5px;width:22px;height:22px;flex:none}.zlist li .note{white-space:nowrap}
+table.dyt td,table.dyt th{padding:4px 6px;text-align:center}table.dyt td.l,table.dyt th.l{text-align:left}table.dyt input{width:4.2em;padding:4px 6px;min-height:36px}table.dyt select{min-height:36px;padding:4px 6px}
+table.dyt tr.sun td{background:var(--sunSoft)}table.dyt tr.muted td{color:var(--mut)}
+td.dyD{background:var(--okSoft);color:var(--ok);font-weight:600}td.dyN{background:var(--badSoft);color:var(--bad)}td.dyU{background:var(--sunSoft)}
+/* grafiki jako kafelki (Filip 2026-12-09): telefon 2 kolumny, komputer kalendarz 7 dni */
+.calhd{display:none}
+.calg{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.calhd.c7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-bottom:4px;font-size:11px;font-weight:700;color:var(--mut);text-align:center}
+.calg.c7{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}ul.calg.c7>li{padding:3px;min-height:52px;border-radius:8px;font-size:10px;gap:1px}ul.calg.c7>li:first-child{grid-column-start:var(--o,1)}.calg.c7 .dn .note{display:none!important}.calg.c7 .dn b{font-size:13px}.calg.c7 .sh{line-height:1.15;word-break:break-word}.calg.c7 .sh i{display:block;font-style:normal;color:var(--mut)}
+ul.calg>li{border:1px solid var(--line);border-radius:12px;padding:8px;min-height:78px;background:var(--card);display:flex;flex-direction:column;gap:4px;min-width:0;font-size:14px}
+ul.calg>li.sun{background:var(--sunSoft)}ul.calg>li.gap{border-color:var(--bad)}ul.calg>li.gap .dn b{color:var(--bad)}ul.calg>li.today{box-shadow:0 0 0 2px var(--blue) inset}ul.calg>li.mine{background:var(--blueSoft)}ul.calg>li.free{opacity:.55}
+.calg .dn{display:flex;justify-content:space-between;align-items:center;gap:4px}.calg .dn b{font-size:15px}ul.calg>li .dn .note{font-weight:600;display:inline}
+.calg .chip{white-space:normal;display:inline-flex;align-items:center;gap:2px;margin:0;max-width:100%}
+.calg .sh{line-height:1.3}.calg .sh b{color:var(--ink)}
+.calg .ghost{min-height:30px;padding:0 10px}
+.calg select,.calg input{min-height:36px;padding:4px 6px;font-size:14px;width:100%}.calg .two{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+@media(min-width:760px){.calhd,.calhd.c7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:6px;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;text-align:center}
+ .calg,.calg.c7{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}ul.calg>li:first-child{grid-column-start:var(--o,1)}ul.calg.c7>li{padding:8px;min-height:78px;font-size:14px;border-radius:12px}.calg.c7 .dn .note{display:inline!important}.calg.c7 .sh i{display:inline}}
+.mbar{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;width:100%}
+.mbar .yr{display:flex;align-items:center;justify-content:center;gap:12px;font:700 17px var(--f)}
+.mbar .ms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.mbar .yr span{font-size:15px}
+button.mb{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;min-height:40px;padding:4px 2px;font:600 14px var(--f);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.mbar .yr button.mb{min-width:44px}
+button.mb.now{border-color:var(--blue)}
+button.mb[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+button.mb small{font:500 11px var(--f);opacity:.8}
+@media(min-width:760px){.mbar .ms{grid-template-columns:repeat(13,minmax(0,1fr))}}
+button.xs{border:0;background:transparent;color:inherit;font:600 16px var(--f);cursor:pointer;padding:0 2px;min-height:0}
+.czr{border-top:1px solid var(--line);padding:10px 0}.czr textarea{width:100%}
+.awb .g input,.awb .g select{min-height:40px}
+
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.gut{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1200px;margin:0 auto}
+.narrow{max-width:720px;margin:0 auto}
+/* górny pasek */
+.top{background:var(--blue);color:var(--onblue);padding-top:calc(env(safe-area-inset-top,0px) + 12px);padding-bottom:12px;position:sticky;top:0;z-index:6}
+body.boss .top{background:var(--boss)}
+.bar-in{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:40px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.01em}
+.logo i{width:28px;height:28px;border-radius:8px;background:radial-gradient(circle at 30% 30%,#ffd76a,#f59e0b 70%);display:inline-block;flex:none}
+.logoimg{height:30px;width:auto;display:block}
+#v-home>.hint{text-align:center}
+.herologo{display:block;width:180px;height:auto;margin:4px auto 10px}
+.badge{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:#ffffff26;padding:4px 8px;border-radius:6px}
+.who{display:flex;gap:10px;align-items:center;font-size:15px}
+.who b{font-weight:600}
+.topbtn{border:1px solid #ffffff59;background:#ffffff14;color:#fff;border-radius:10px;padding:6px 14px;font:600 14px var(--f);min-height:38px;cursor:pointer}
+.topbtn:hover{background:#ffffff2b}
+nav.main{display:flex;gap:4px;margin-top:10px;flex-wrap:wrap}
+nav.main button{border:0;background:transparent;color:#fff;font:600 15px var(--f);padding:8px 14px;border-radius:999px;cursor:pointer;opacity:.8;min-height:40px}
+nav.main button:hover{opacity:1;background:#ffffff14}
+nav.main button[aria-pressed=true]{background:#fff;color:var(--boss);opacity:1}
+main{padding-block:24px 110px}
+h2{font-size:22px;font-weight:800;margin:0 0 4px;letter-spacing:-.015em;line-height:1.2}
+h3{margin:0 0 8px;font-size:17px;font-weight:800}
+.hero{font-size:clamp(28px,6vw,38px);margin-top:8px;text-align:center}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 0 2px}
+.hint{color:var(--mut);font-size:15px;margin:0 0 14px}
+.note{font-size:13px;color:var(--mut)}
+label{display:block;font-size:14px;color:var(--mut);font-weight:600;margin-bottom:4px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:44px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);outline-offset:0;border-color:transparent}
+input[readonly]{background:var(--pan);color:var(--mut)}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--blue);margin:0;flex:none}
+section{border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;background:var(--card);box-shadow:var(--sh)}
+.cash{border-top:4px solid var(--blue)}
+.g{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(9em,1fr))}
+.g3{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:600px){.g4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.save{width:100%;min-height:50px;border:0;border-radius:12px;background:var(--blue);color:#fff;font:700 17px var(--f);cursor:pointer;margin-top:14px}
+.save:hover{filter:brightness(1.08)}
+.save.dark{background:var(--boss)}
+.save:disabled{opacity:.45;cursor:not-allowed}
+.blue{background:var(--blue);color:var(--onblue)}
+.add,.ghost{border:1px solid var(--line);color:var(--ink);background:var(--card);border-radius:10px;padding:9px 14px;font:600 15px var(--f);cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.add{width:100%;margin-top:10px;background:var(--blueSoft);border-color:transparent;color:var(--blue)}
+.add:hover,.ghost:hover{border-color:var(--blue)}
+.linkbtn{all:unset;cursor:pointer;color:var(--blue);font-weight:600;font-size:15px;padding:8px 0}
+.linkbtn:hover{text-decoration:underline}
+.msg{font-size:14px;margin:8px 0 0;min-height:1.4em}
+.x{border:0;background:transparent;color:var(--mut);font-size:22px;cursor:pointer;border-radius:10px;min-height:44px}
+.x:hover{background:var(--pan);color:var(--bad)}
+/* wybór salonu */
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.tile{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);box-shadow:var(--sh);min-height:74px}
+.tile:hover{border-color:var(--blue)}
+.tile:focus-visible,.last:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.tile b{display:block;font-size:18px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.tile .old{display:block;font-size:13px;color:var(--mut)}
+.tile .st{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chev{font-size:26px;color:var(--mut);line-height:1;flex:none}
+.last{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--blue);color:#fff;border-radius:14px;padding:16px 18px;margin:4px 0 18px}
+.last .note{color:#ffffffc0;display:block}.last b{font-size:21px;font-weight:800}.last .chev{color:#fff}
+.last.alt{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:var(--sh)}
+.last.alt .note,.last.alt .chev{color:var(--mut)!important;opacity:1}
+.ogl{border:1px solid var(--line);border-left:4px solid var(--sun);background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:var(--sh)}
+.ogl p{margin:4px 0 8px;white-space:pre-wrap}.ogl .ghost{min-height:34px;padding:4px 12px}
+.ogl.read{border-left-color:var(--line)}
+.kst{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.bosslink{all:unset;cursor:pointer;display:block;margin:36px auto 0;color:var(--mut);font-size:14px;font-weight:600;padding:10px 14px;border-radius:10px}
+.bosslink:hover{color:var(--ink);background:var(--card)}
+.err{color:var(--bad);font-size:15px}
+/* logowanie */
+.login{max-width:460px;margin:8px auto 0;padding:24px}
+.login h2{font-size:28px;margin-bottom:18px}
+.lab{font-size:14px;color:var(--mut);font-weight:600;margin:0 0 6px}
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-bottom:16px}
+.names button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;min-height:52px;font:600 17px var(--f);cursor:pointer}
+.names button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.pin{font-size:26px;letter-spacing:.35em;text-align:center;min-height:56px}
+.login .linkbtn{display:block;margin:12px auto 0;text-align:center}
+.bosscard{border-top:4px solid var(--boss)}
+/* chipy */
+.chip{font-size:13px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--pan);border:1px solid var(--line);white-space:nowrap;color:var(--mut)}
+.chip.ok{color:var(--ok);background:var(--okSoft);border-color:transparent}
+.chip.open{color:var(--blue);background:var(--blueSoft);border-color:transparent}
+.chip.bad{color:var(--bad);border-color:transparent;background:var(--badSoft)}
+.chip.fix{color:light-dark(#8a5a00,#fbbf24);background:var(--sunSoft);border-color:transparent}
+.przy{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.przy .ghost{white-space:normal;text-align:center;min-height:52px}
+.rz li{grid-template-columns:minmax(0,1fr)}.rz .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}.rz .acts .ghost{min-height:38px;padding:4px 12px}.rz .acts select{width:auto;min-height:38px}
+.rz .hist{white-space:pre-wrap;font-size:13px;color:var(--mut);margin-top:4px}.rz .kw{font-weight:800}.rz .neg{color:var(--bad)}.rz .pos{color:var(--ok)}
+#korBox{border-top:1px dashed var(--line);padding-top:12px}
+.cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--bad);color:#fff;font-size:12px;font-weight:800;margin-left:6px}
+/* salon */
+.shead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.shead h2{font-size:clamp(26px,4vw,34px);margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;box-shadow:var(--sh);width:fit-content;max-width:100%}
+.tabs button{font:600 15px var(--f);border:0;background:transparent;color:var(--mut);border-radius:10px;padding:8px 14px;min-height:42px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-pressed=true]{background:var(--blue);color:#fff}
+body.boss .tabs button[aria-pressed=true]{background:var(--boss)}
+.tabs button small{font-weight:400;opacity:.7;margin-left:4px}
+.kd{display:grid;gap:20px}
+@media(min-width:900px){.kd{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:84px}}
+.row{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr)) 44px;padding:12px 0;border-top:1px solid var(--line)}
+.row .wide{grid-column:1/3}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:44px}
+.seg button{flex:1;border:0;background:var(--pan);color:var(--ink);font:600 15px var(--f);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff}
+.tot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600;padding-top:10px;border-top:1px solid var(--line);margin-top:4px}
+.verdict{border-radius:12px;padding:14px 16px;font-weight:800;font-size:20px;line-height:1.25;margin-top:12px}
+.verdict small{display:block;font-weight:400;font-size:15px;margin-top:4px}
+.v-ok{background:var(--okSoft);color:var(--ok)}
+.v-bad{background:var(--badSoft);color:var(--bad)}
+.v-na{background:var(--pan);color:var(--ink)}
+.dw{padding:10px 0;border-top:1px solid var(--line)}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.big{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0 4px;border-top:2px solid var(--ink);margin-top:6px}
+.big b{font-size:clamp(26px,5vw,36px);font-weight:800;letter-spacing:-.02em}
+.sub{font-size:15px;font-weight:800;margin:16px 0 6px}
+.kt{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(4,minmax(0,1fr));gap:6px;align-items:center;margin-top:8px}
+.kt>.h{font-size:12px;font-weight:800;color:var(--mut);text-align:right}
+.kt>.l{font-size:14px;font-weight:600;line-height:1.2}
+.kt>.v{text-align:right;font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+.kt>.v.t{font-weight:800}
+.kt input{min-height:38px;padding:6px;text-align:right;font-size:15px}
+.kt .sep{grid-column:1/-1;border-top:1px solid var(--line);margin:4px 0}
+.kt .l small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.term{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.term input{max-width:9em;text-align:right}
+/* karty promocyjne */
+.kp{display:grid;gap:20px}
+@media(min-width:900px){.kp{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
+.card{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:2px;min-height:58px;background:var(--card)}
+.card b{font-weight:600;font-size:13px;color:var(--mut)}
+.card span{font-weight:800;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.card.empty span{color:var(--mut);font-weight:400;font-size:14px}
+.card.low{background:var(--badSoft);border-color:var(--bad)}
+.card.sel{outline:3px solid var(--blue);outline-offset:1px}
+.warn{background:var(--sunSoft);border-left:4px solid var(--sun);padding:10px 12px;border-radius:6px;margin:12px 0 0;font-size:15px}
+.cab{display:flex;flex-wrap:wrap;gap:6px}
+.cab button,.step button,.chips button{font:600 15px var(--f);border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;min-width:48px;min-height:44px;padding:4px 10px;cursor:pointer}
+.cab button small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+.cab button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.cab button[aria-pressed=true] small{color:inherit}
+.step{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.step input{width:90px;text-align:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.fld{display:grid;gap:4px;margin-bottom:12px}
+.fld>span{font-size:14px;font-weight:600}
+.receipt{background:var(--pan);border:1px dashed var(--line);border-radius:10px;padding:12px 14px;font-variant-numeric:tabular-nums;margin:6px 0 4px}
+.receipt div{display:flex;justify-content:space-between;gap:10px}
+.receipt .bigr{font-weight:800;font-size:22px;border-top:1px dashed var(--line);margin-top:6px;padding-top:6px}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.log .t{font-size:13px;color:var(--mut)}
+.log .k{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{font-size:12px;font-weight:600;padding:2px 7px;border-radius:5px;background:var(--pan);border:1px solid var(--line);white-space:nowrap}
+.tag.aw{background:var(--badSoft);border-color:transparent;color:var(--bad)}
+.del{all:unset;cursor:pointer;color:var(--mut);font-size:13px;padding:6px}
+.del:hover{color:var(--bad)}
+/* dokumenty pracownic */
+.docs{display:grid;gap:20px}
+@media(min-width:900px){.docs{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start}}
+.dlist{list-style:none;margin:0;padding:0}
+.dlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.dlist li>div b{display:block}.dlist li>div .note{display:block}
+.dlist li .chip{justify-self:start}
+.dlist li .ghost{grid-row:1/3;grid-column:2}
+.dlist .empty{display:block;color:var(--mut)}
+.prev{border:1px solid var(--line);border-radius:12px;background:var(--pan);margin:12px 0;overflow:hidden}
+.prev iframe{width:100%;height:min(70vh,640px);border:0;display:block;background:#fff}
+.prev img{max-width:100%;display:block;margin:0 auto}
+.prev p{padding:16px;margin:0}
+.pages{display:grid;gap:8px;padding:8px;max-height:70vh;overflow:auto;justify-items:center}
+.pages canvas{background:#fff;box-shadow:var(--sh);max-width:100%}
+#pad{width:100%;height:180px;border:2px dashed var(--line);border-radius:12px;background:#fff;touch-action:none;display:block;margin:8px 0;cursor:crosshair}
+.chk{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--ink);font-weight:400;margin:8px 0}
+.chkl{display:grid;gap:2px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.sigbox{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--pan)}
+.sigbox img{background:#fff;border-radius:8px;max-width:100%;display:block;margin:8px 0}
+/* tabele */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:right;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--mut);font-weight:600;vertical-align:bottom;white-space:normal}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+tfoot td{font-weight:800;border-top:2px solid var(--ink)}
+tr.off td{color:var(--mut);background:var(--pan)}
+td.ed{cursor:pointer}
+td.ed:hover{background:var(--blueSoft)}
+td.man{box-shadow:inset 0 -3px 0 var(--sun)}
+td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-size:15px}
+.docbar{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));align-items:end;margin-bottom:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
+.plist{list-style:none;margin:0;padding:0}
+.plist li{display:grid;grid-template-columns:minmax(0,1fr) auto auto 44px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(4vw,16px) calc(12px + env(safe-area-inset-bottom,0px));z-index:5}
+.bar a{color:var(--sun);font-weight:600}
+@media(min-width:900px){.bar{display:none}}
+@media(max-width:600px){.tabs{flex-wrap:nowrap;overflow-x:auto;width:100%;scrollbar-width:none}.tabs button{white-space:nowrap;flex:none}table{font-size:13px}th,td{padding:6px 4px}.who span{display:none}.who b{display:inline}}
+.undo{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;display:flex;align-items:center;gap:14px;max-width:calc(100% - 32px);background:#1d2330;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:15px}
+.undo[hidden]{display:none}.undo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.undo button{flex:none;background:#fff;color:#1d2330;border:0;border-radius:8px;padding:8px 14px;font-weight:700;font-size:15px;cursor:pointer}
+</style>
+</head><body>
+<header class="top gut"><div class="in">
+  <div class="bar-in">
+    <div class="logo" id="logoHome" role="button" tabindex="0" title="Wróć do ekranu startowego" style="cursor:pointer"><img class="logoimg" src="data:image/png;base64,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" alt="Blue Solar"><span class="badge" id="badge" hidden>Panel szefa</span></div>
+    <div class="who" id="who" hidden><b id="whoName"></b><button type="button" class="topbtn" id="logout">Wyloguj</button></div>
+  </div>
+  <nav class="main" id="nav" hidden aria-label="Panel szefa">
+    <button type="button" data-v="prz" aria-pressed="true">Salony</button>
+    <button type="button" data-v="dok" aria-pressed="false" id="navRozp">Rozpiski</button>
+    <button type="button" data-v="graf" aria-pressed="false">Grafiki</button>
+    <button type="button" data-v="aw" aria-pressed="false">Usterki</button>
+    <button type="button" data-v="kpr" aria-pressed="false">Karty pracy</button>
+    <button type="button" data-v="rank" aria-pressed="false" id="navRank">Ranking</button>
+    <button type="button" data-v="pdok" aria-pressed="false">Dokumenty pracownic</button>
+    <button type="button" data-v="prac" aria-pressed="false">Pracownice</button>
+    <button type="button" data-v="biuro" aria-pressed="false">Biuro<span class="cnt" id="powBadge" hidden></span></button>
+  </nav>
+</div></header>
+
+<main class="gut"><div class="in">
+
+<!-- START: wybór salonu (pracownica) -->
+<div id="v-home" class="narrow">
+  <img class="herologo" src="data:image/png;base64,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" alt="Blue Solar solarium" width="180" height="165">
+  <h2 class="hero">Gdzie dziś pracujesz?</h2>
+  <p class="hint">Wybierz salon. Potem zalogujesz się swoim imieniem i PIN-em.</p>
+  <button type="button" class="last alt" id="toPanel"><span><span class="note">Dokumenty, ogłoszenia, moje zmiany</span><b>Mój panel pracownicy</b></span><span class="chev" aria-hidden="true">›</span></button>
+  <button type="button" class="last" id="lastBtn" hidden><span><span class="note">Ten telefon ostatnio</span><b id="lastName"></b></span><span class="chev" aria-hidden="true">›</span></button>
+  <div class="tiles" id="tiles"><p class="note">Ładowanie…</p></div>
+  <p class="err" id="homeErr" role="status"></p>
+  <button type="button" class="bosslink" id="toSzef">Biuro (szef, menager) →</button>
+</div>
+
+<!-- LOGOWANIE PRACOWNICY -->
+<div id="v-login" hidden>
+  <section class="login">
+    <p class="eyebrow" id="lEyebrow">Logowanie do salonu</p>
+    <h2 id="lTitle"></h2>
+    <p class="lab">Kim jesteś?</p>
+    <div class="names" id="lNames"></div>
+    <label for="lPin">Twój PIN</label>
+    <input id="lPin" class="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
+    <button type="button" class="save" id="loginBtn">Zaloguj się</button>
+    <p class="msg" id="loginMsg" role="status"></p>
+    <button type="button" class="linkbtn" id="backHome">← Wróć</button>
+  </section>
+</div>
+
+<!-- LOGOWANIE SZEFA -->
+<div id="v-szef" hidden>
+  <section class="login bosscard">
+    <p class="eyebrow">Szef i menager</p>
+    <h2>Biuro</h2>
+    <p class="hint">Salony, dokumenty i lista pracownic, ogłoszenia. Rozpiski i raporty widzi tylko profil szefa.</p>
+    <p class="lab">Kto się loguje?</p>
+    <div class="names" id="bNames"></div>
+    <label for="sPin">PIN</label>
+    <input id="sPin" class="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••">
+    <button type="button" class="save dark" id="szefBtn">Wejdź do panelu</button>
+    <p class="msg" id="sMsg" role="status"></p>
+    <button type="button" class="linkbtn" id="szefBack">← Wróć do wyboru salonu</button>
+  </section>
+</div>
+
+<!-- SZEF: PRZEGLĄD SALONÓW -->
+<div id="v-prz" hidden>
+  <h2>Salony dziś</h2>
+  <p class="hint">Stan dzisiejszych kart dziennych i ostatnia różnica kasowa. Kliknij salon, żeby zobaczyć lub poprawić jego kartę.</p>
+  <div class="tiles" id="ptiles"></div>
+</div>
+
+<!-- SALON -->
+<div id="v-salon" hidden>
+  <div class="shead">
+    <div><p class="eyebrow" id="sEyebrow">Salon</p><h2 id="sName"></h2><p class="note" id="sDate" style="margin:2px 0 0"></p></div>
+    <button type="button" class="ghost" id="sBack" hidden>← Wszystkie salony</button>
+  </div>
+  <div id="oglBox"></div>
+  <div class="tabs" id="mods">
+    <button type="button" data-m="pn" aria-pressed="false">Mój panel</button>
+    <button type="button" data-m="kd" aria-pressed="true">Karta dzienna</button>
+    <button type="button" data-m="kp" aria-pressed="false">Karty promocyjne</button>
+    <button type="button" data-m="dd" aria-pressed="false">Co zrobiłam dodatkowo</button>
+    <button type="button" data-m="md" aria-pressed="false" data-wonly>Moje dokumenty<span class="cnt" id="mdBadge" hidden></span></button>
+    <button type="button" data-m="gc" aria-pressed="false">Zadania na dziś</button>
+    <button type="button" data-m="gp" aria-pressed="false">Grafik</button>
+    <button type="button" data-m="dy" aria-pressed="false">Grafik dyspozycyjności</button>
+    <button type="button" data-m="aw" aria-pressed="false">Usterki</button>
+    <button type="button" data-m="kpr" aria-pressed="false" data-wonly>Karta pracy</button>
+  </div>
+
+  <!-- KARTA DZIENNA -->
+  <form id="m-kd" class="kd" autocomplete="off">
+    <div>
+      <section id="kdDataBox">
+        <div class="g">
+          <div><label for="kdData">Data (szef może zmienić dzień)</label><input type="date" id="kdData"></div>
+        </div>
+      </section>
+      <section class="cash" id="otw">
+        <h2>1. Otwarcie zmiany</h2>
+        <p class="hint">Zanim zaczniesz, policz kasy, kasetkę i sejf przy każdej z nich i wpisz, ile jest. Aplikacja sama porówna to z poprzednią zmianą. Po zatwierdzeniu nie da się tego zmienić, a od razu zobaczysz, czy się zgadza. Policzona kwota to „kasa z poprzedniego dnia”.</p>
+        <div class="g3" id="openIn"></div>
+        <div class="kst" id="kstBox" hidden></div>
+        <button type="button" class="save" id="openBtn">Zatwierdź stan na otwarcie</button>
+        <div id="openMsg" role="status"></div>
+      </section>
+      <section>
+        <h2>Kosmetyki</h2>
+        <p class="hint">Każda sprzedaż osobno. Gotówka trafia do wybranej kasy.</p>
+        <div id="kos"></div>
+        <button type="button" class="add" data-add="kos">+ Dodaj kosmetyk</button>
+        <div class="tot"><span>Gotówka <span class="num" id="kosG">0,00 zł</span></span><span>Karta <span class="num" id="kosK">0,00 zł</span></span></div>
+      </section>
+      <section>
+        <h2>Perfumy</h2>
+        <p class="hint">Każda sprzedaż osobno, tak jak kosmetyki.</p>
+        <div id="per"></div>
+        <button type="button" class="add" data-add="per">+ Dodaj perfumy</button>
+        <div class="tot"><span>Gotówka <span class="num" id="perG">0,00 zł</span></span><span>Karta <span class="num" id="perK">0,00 zł</span></span></div>
+      </section>
+      <section>
+        <h2>Serwisy, awarie i wrzuty</h2>
+        <p class="hint">Plus, gdy pobrałaś pieniądze od klientki (np. +23 zł, bo automat nie działał). Minus, gdy pieniądze wyszły z kasy (np. −2 zł wrzucone do automatu). Wpłaty od szefa i wypłaty wpisuj niżej, w „Wydatki i wpłaty”, nie tutaj.</p>
+        <div id="aw"></div>
+        <button type="button" class="add" data-add="aw">+ Dodaj awarię lub wrzut</button>
+        <div class="tot"><span>Razem</span><span class="num" id="awT">0,00 zł</span></div>
+      </section>
+      <section>
+        <h2>Wydatki i wpłaty</h2>
+        <p class="hint">Np. wpłata do kasy od szefowej, zakup środków czystości. Nie trafia do rozpiski, liczy się tylko w kasie. Przełożenie pieniędzy do sejfu wpisz niżej.</p>
+        <div id="wp"></div>
+        <button type="button" class="add" data-add="wp">+ Dodaj wpłatę lub wypłatę</button>
+        <div class="tot"><span>Saldo</span><span class="num" id="wpT">0,00 zł</span></div>
+      </section>
+      <section>
+        <h2>Przeniesienia między kasą a sejfem</h2>
+        <p class="hint">Gdy przekładasz pieniądze z sejfu do kasy albo z kasy do sejfu. Na koniec zmiany i tak policz i wpisz, ile jest w każdej kasie i każdym sejfie.</p>
+        <div id="ps"></div>
+        <button type="button" class="add" data-add="ps">+ Dodaj przeniesienie</button>
+      </section>
+      <section>
+        <h2>Płatności kartą</h2>
+        <p class="hint">Na koniec zmiany wpisz kwotę z raportu dobowego terminala. Opalanie kartą policzy się samo: terminal minus kosmetyki i perfumy kartą.</p>
+        <div class="term"><span>Kartą za kosmetyki</span><b class="num" id="tKos">0,00 zł</b></div>
+        <div class="term"><span>Kartą za perfumy</span><b class="num" id="tPer">0,00 zł</b></div>
+        <div class="term"><label for="kdTerm" style="margin:0;color:inherit;font-size:16px;font-weight:400">Kwota z terminala</label><input id="kdTerm" type="number" inputmode="decimal" step="0.01" placeholder="0,00"></div>
+        <div class="term"><b>Kartą za opalanie</b><b class="num" id="tSum">–</b></div>
+        <div id="tVer"></div>
+      </section>
+      <section>
+        <label for="kdUw">Uwagi do zmiany</label>
+        <textarea id="kdUw" rows="2" placeholder="Coś, o czym szef powinien wiedzieć"></textarea>
+      </section>
+      <section id="korBox">
+        <button type="button" class="linkbtn" id="korOpen">Zapomniałaś wpisać sprzedaż na wcześniejszej zmianie? Dopisz ją tutaj</button>
+        <div id="korForm" hidden>
+          <p class="hint">Sprzedaż trafi do karty z wybranego dnia dopiero, gdy biuro ją zatwierdzi. To, co wtedy policzyłaś, zostaje bez zmian.</p>
+          <div class="g">
+            <div><label for="korData">Dzień zmiany</label><select id="korData"></select></div>
+            <div><label for="korTyp">Co</label><select id="korTyp"><option value="kosmetyki">Kosmetyk</option><option value="perfumy">Perfumy</option></select></div>
+            <div><label for="korNazwa">Nazwa</label><input id="korNazwa" list="korLista" placeholder="np. balsam"><datalist id="korLista"></datalist></div>
+            <div><label for="korKwota">Kwota</label><input id="korKwota" type="number" inputmode="decimal" step="0.01" placeholder="0,00"></div>
+            <div><label for="korPlat">Płatność</label><select id="korPlat"><option>Gotówka</option><option>Karta</option></select></div>
+            <div><label for="korKasa">Do której kasy (gotówka)</label><select id="korKasa"></select></div>
+          </div>
+          <div class="fld"><label for="korPowod">Dlaczego dopisujesz to później</label><textarea id="korPowod" rows="2" placeholder="np. klientka zapłaciła, a ja nie wpisałam"></textarea></div>
+          <button type="button" class="add" id="korBtn">Wyślij do biura do zatwierdzenia</button>
+          <p class="msg" id="korMsg" role="status"></p>
+          <ul class="dlist" id="korList"></ul>
+        </div>
+      </section>
+    </div>
+    <aside class="side" id="zam">
+      <section class="cash">
+        <h2>2. Zamknięcie zmiany</h2>
+        <p class="hint" id="closeHint"></p>
+        <div class="kt" id="kTab"></div>
+        <p class="sub">Raport dobowy z kasy fiskalnej</p>
+        <p class="hint" style="margin-bottom:8px">Przepisz z raportu dobowego kwotę razem (kasa fiskalna) i kwotę za napoje. Kasa fiskalna trafi do podsumowania dla szefowej, napoje do rozpiski dziennej.</p>
+        <div class="fld" style="max-width:260px"><label for="kdKF">Kasa fiskalna razem (raport dobowy)</label><input id="kdKF" type="number" inputmode="decimal" step="0.01" placeholder="0,00"></div>
+        <div class="g4" id="fiskIn"></div>
+        <div id="closeVerdict"></div>
+        <div id="result" hidden>
+          <div id="drawers"></div>
+          <div class="big"><span>Różnica kasowa</span><b class="num" id="diffAll">–</b></div>
+          <p class="note" id="diffTxt"></p>
+        </div>
+        <button class="save" type="submit" id="closeBtn">Zamknij zmianę i zapisz kartę</button>
+        <button class="add" type="button" id="draftBtn">Zapisz na później, bez zamykania</button>
+        <p class="msg" id="kdMsg" role="status"></p>
+        <p class="note" id="asMsg" role="status" style="margin:4px 0 0"></p>
+      </section>
+    </aside>
+  </form>
+
+  <!-- KARTY PROMOCYJNE -->
+  <div id="m-kp" hidden>
+    <div class="kp">
+      <div>
+        <div class="dh"><h2>Wybierz kartę</h2><span class="note" id="cardsInfo"></span></div>
+        <div id="kpDataBox" style="max-width:14em;margin:8px 0 12px"><label for="kpData">Data</label><input type="date" id="kpData"></div>
+        <div class="cards" id="cards"></div>
+        <div class="warn" id="kpWarn" hidden>Mniej niż 4 naładowane karty. Zgłoś do biura, żeby menadżer doładował karty.</div>
+      </div>
+      <form class="cash" id="kpForm" autocomplete="off" style="border-radius:14px;padding:16px">
+        <div class="tabs" id="kpTabs" style="margin-bottom:12px">
+          <button type="button" data-t="opalanie" aria-pressed="true">Opalanie</button>
+          <button type="button" data-t="awaria" aria-pressed="false">Awaria</button>
+          <button type="button" data-t="doladowanie" aria-pressed="false">Doładowanie</button>
+          <button type="button" data-t="stan" aria-pressed="false">Ustaw stan</button>
+        </div>
+        <div class="fld" id="rPrz" hidden><span>Przyczyna</span><select id="przyczyna"></select><div class="note" id="przHelp"></div></div>
+        <div class="fld" id="rCab"><span>Kabina i cena za minutę</span><div class="cab" id="cab"></div></div>
+        <div class="fld" id="rMin"><span>Minuty</span>
+          <div class="step"><button type="button" id="minus" aria-label="Mniej minut">−</button><input id="minuty" type="number" inputmode="decimal" min="0" step="1" value="10"><button type="button" id="plus" aria-label="Więcej minut">+</button><div class="chips" id="chips"></div></div>
+        </div>
+        <div class="fld" id="rKw" hidden><span id="kwLabel">Kwota (zł)</span>
+          <div style="display:flex;gap:6px"><input id="kwota" type="number" inputmode="decimal" step="0.01" placeholder="0,00"></div>
+        </div>
+        <div class="fld"><span>Komentarz <span class="note" id="komReq"></span></span><textarea id="komentarz" rows="2"></textarea></div>
+        <div class="receipt" id="receipt"></div>
+        <button class="save blue" id="kpSave">Zapisz</button>
+        <div class="msg" id="kpMsg" role="status"></div>
+      </form>
+    </div>
+    <div class="kp" style="margin-top:24px">
+      <div><div class="dh"><h2 id="logTitle">Ruchy dnia</h2><label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="onlyCard" style="min-height:auto;width:auto"> tylko wybrana karta</label></div><ul class="log" id="kpLog"></ul></div>
+      <div><h2>Awarie w miesiącu</h2><ul class="log" id="kpAw"></ul></div>
+    </div>
+  </div>
+
+  <!-- ZADANIA NA DZIŚ (grafik czystości) -->
+  <div id="m-gc" hidden>
+    <section style="max-width:760px">
+      <h2>Zadania na dziś</h2>
+      <div id="zdInfo"></div>
+      <h3>Codzienne <span class="note" id="zdIle"></span></h3>
+      <p class="hint">Odhacz, gdy zrobisz. Zapisze się Twoje imię i godzina, jak podpis w grafiku czystości.</p>
+      <ul class="zlist" id="zdDzien"></ul>
+      <h3>Raz w tygodniu</h3>
+      <p class="hint" id="zdTygHint">Zadania 6–8: wystarczy jedno w tygodniu. Pozostałe: każde raz w tygodniu.</p>
+      <ul class="zlist" id="zdTyg"></ul>
+      <h3>Po każdym kliencie</h3>
+      <div id="zdKl" class="note"></div>
+      <p class="msg" id="zdMsg" role="status"></p>
+    </section>
+  </div>
+  <!-- GRAFIK + DYSPOZYCYJNOŚĆ (pracownica) -->
+  <div id="m-gp" hidden>
+    <div class="dh" id="gpEdH" hidden><h2>Grafik salonu</h2></div>
+    <div id="gpEd"></div>
+    <div class="docs">
+      <section id="gpListSec" style="grid-column:1/-1">
+        <div class="dh"><h2 id="gpTyt">Grafik</h2><input type="month" id="gpMies" aria-label="Miesiąc" style="width:auto"></div>
+        <ul class="dlist" id="gpList"></ul>
+        <p class="msg" id="gpMsg" role="status"></p>
+      </section>
+
+    </div>
+  </div>
+  <!-- GRAFIK DYSPOZYCYJNOŚCI (tylko panel pracownicy) -->
+  <div id="m-dy" hidden>
+      <section id="dySec" style="max-width:900px">
+        <h2>Grafik dyspozycyjności</h2>
+        <p class="hint">Zaznacz, kiedy możesz pracować, od której do której i w którym salonie.</p>
+        <div class="g"><div><label for="dyMies">Miesiąc</label><input type="month" id="dyMies"></div><div><label for="dyMin">Godz. min</label><input id="dyMin" type="number" inputmode="numeric" placeholder="np. 140"></div><div><label for="dyMax">Godz. max</label><input id="dyMax" type="number" inputmode="numeric" placeholder="np. 200"></div></div>
+        <label>Studia, w których mogę brać zastępstwa</label>
+        <p class="hint" id="dyStaly"></p>
+        <div class="chips" id="dyZast" style="margin-bottom:12px"></div>
+        <div class="chips" style="margin:12px 0"><button type="button" id="dyAll">Wszystkie dni robocze: Dostępna</button></div>
+        <div id="dyTabH"></div><ul class="calg" id="dyTab"></ul>
+        <button type="button" class="save" id="dySave">Zapisz dyspozycyjność</button>
+        <p class="msg" id="dyMsg" role="status"></p>
+      </section>
+  </div>
+  <!-- USTERKI I AWARIE SPRZĘTU -->
+  <div id="m-aw" hidden>
+    <div class="docs">
+      <section>
+        <h2>Zgłoś usterkę</h2>
+        <p class="hint">Coś nie działa w salonie (lampa, łóżko, klimatyzacja, terminal)? Zgłoś tutaj.</p>
+        <div class="g"><div><label for="awSt">Nr stanowiska / łóżka</label><input id="awSt" placeholder="np. 3"></div><div><label for="awKat">Kategoria</label><select id="awKat"></select></div><div><label for="awPr">Priorytet</label><select id="awPr"></select></div></div>
+        <div class="fld"><label for="awOpis">Czego dotyczy problem</label><textarea id="awOpis" rows="2" placeholder="np. nie działa jedna lampa na twarz"></textarea></div>
+        <button type="button" class="save" id="awAdd">Zgłoś</button>
+        <p class="msg" id="awMsg" role="status"></p>
+      </section>
+      <section><h2>Zgłoszenia w tym salonie</h2><ul class="dlist" id="awList"></ul></section>
+    </div>
+  </div>
+  <!-- KARTA PRACY -->
+  <div id="m-kpr" hidden>
+    <section id="kprBox"></section>
+  </div>
+  <!-- MÓJ PANEL (pracownica bez salonu) -->
+  <div id="m-pn" hidden>
+    <div class="docs">
+      <section><h2>Ogłoszenia</h2><div id="pnOgl"></div></section>
+      <section><h2>Moje ostatnie zmiany</h2><p class="hint">Czy kasa zgadzała się na otwarciu i zamknięciu.</p><ul class="dlist" id="pnZm"></ul></section>
+    </div>
+    <p class="msg" id="pnMsg" role="status"></p>
+  </div>
+  <!-- CO ZROBIŁAM DODATKOWO -->
+  <div id="m-dd" hidden>
+    <section style="max-width:720px">
+      <h2>Co zrobiłam dodatkowo</h2>
+      <p class="hint">Wpisz, co dziś zrobiłaś ponad zwykłe obowiązki, np. mycie okien albo pomoc w innym salonie, i ile zdjęć i filmików dodałaś na social media.</p>
+      <div class="fld" id="ddSalBox"><label for="ddSalon">Salon</label><select id="ddSalon"></select></div>
+      <div class="fld"><label for="ddOpis">Co zrobiłaś</label><textarea id="ddOpis" rows="2" placeholder="np. umyłam witrynę, pomogłam w innym salonie"></textarea></div>
+      <div class="g"><div><label for="ddZdj">Zdjęcia na social media</label><input id="ddZdj" type="number" inputmode="numeric" min="0" placeholder="0"></div><div><label for="ddFilm">Filmiki na social media</label><input id="ddFilm" type="number" inputmode="numeric" min="0" placeholder="0"></div></div>
+      <button type="button" class="save" id="ddAdd">Zapisz</button>
+      <p class="msg" id="ddMsg" role="status"></p>
+      <ul class="dlist" id="ddList"></ul>
+    </section>
+  </div>
+  <!-- MOJE DOKUMENTY (konto pracownicy) -->
+  <div id="m-md" hidden>
+    <div class="docs">
+      <section>
+        <h2>Moje dokumenty</h2>
+        <p class="hint">Dokumenty od szefa tylko dla Ciebie. Otwórz, przeczytaj, a jeśli trzeba, podpisz palcem na ekranie.</p>
+        <ul class="dlist" id="mdList"></ul>
+        <p class="msg" id="mdMsg" role="status"></p>
+      </section>
+      <section id="mdView" hidden>
+        <div class="dh"><h2 id="mdTitle"></h2><a class="ghost" id="mdDl" hidden>Pobierz</a></div>
+        <div class="prev" id="mdPrev"></div>
+        <div id="mdDone"></div>
+        <div id="mdSign" hidden>
+          <h3>Podpis</h3>
+          <label class="chk"><input type="checkbox" id="mdAgree"> Zapoznałam się z dokumentem i go akceptuję.</label>
+          <canvas id="pad" aria-label="Pole na podpis. Podpisz się palcem lub myszką."></canvas>
+          <div class="btns" style="margin-top:0"><button type="button" class="ghost" id="padClr">Wyczyść</button><button type="button" class="save" id="mdSignBtn" style="width:auto;flex:1;margin:0">Podpisuję</button></div>
+          <p class="note">Zapiszemy podpis z datą i godziną. Szef zobaczy, którą wersję dokumentu podpisałaś.</p>
+          <p class="msg" id="mdSMsg" role="status"></p>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- DOKUMENTY -->
+<div id="v-dok" hidden>
+  <h2>Rozpiski do rozliczenia</h2>
+  <p class="hint">Rozpiski uzupełniają się same z kart dziennych. Kliknij liczbę, żeby ją poprawić. Poprawki są zaznaczone na żółto i trafiają do rozpiski rocznej.</p>
+  <div class="tabs" id="docTabs">
+    <button type="button" data-d="rozp" aria-pressed="true">Rozpiska dzienna</button>
+    <button type="button" data-d="kart" aria-pressed="false">Karty promocyjne</button>
+  </div>
+  <div class="docbar">
+    <div><label for="dSalon">Salon</label><select id="dSalon"></select></div>
+    <div><label for="dMies">Miesiąc</label><select id="dMies"></select></div>
+    <div><label for="dRok">Rok</label><input id="dRok" type="number" min="2024" max="2035"></div>
+  </div>
+  <div id="docRozp">
+    <div class="scroll"><table id="rozp"></table></div>
+    <div class="legend"><span><span class="chip ok">✓</span> kasa się zgadza</span><span><span class="chip bad">−5,00</span> różnica kasowa</span><span><span class="chip open">otwarta</span> zmiana niezamknięta</span><span style="box-shadow:inset 0 -3px 0 var(--sun)">poprawione ręcznie</span></div>
+    <div class="btns">
+      <button type="button" class="save" style="width:auto;padding:0 20px;margin:0" id="xlSalon">Odśwież rozpiskę roczną salonu na Dysku</button>
+      <button type="button" class="ghost" id="xlAll">Odśwież wszystkie 12 salonów</button>
+    </div>
+    <ul class="plist" id="links"></ul>
+    <p class="note">Rozpiski leżą w folderze „Blue Solar – rozpiski roczne” na Twoim Dysku, w układzie Twoich „…_2027_F.xls”: 12 miesięcy obok siebie, wiersz RAZEM i podsumowanie roku z formułami. Same odświeżają się co noc o 23:30. Arkusza RK (koszty) aplikacja jeszcze nie wypełnia.</p>
+  </div>
+  <div id="docKart" hidden>
+    <div class="scroll"><table id="kSum"></table></div>
+    <p class="note">Stan końcowy = stan początkowy + zużycie + doładowania ± awarie. Liczy wszystkie 30 kart.</p>
+  </div>
+  <p class="msg" id="docMsg" role="status"></p>
+</div>
+
+<!-- PRACOWNICE -->
+<div id="v-prac" hidden>
+  <section style="max-width:720px">
+    <h2>Pracownice</h2>
+    <p class="hint">Widzisz to tylko Ty. Pracownica bez przypisanego salonu może logować się wszędzie.</p>
+    <ul class="plist" id="pList"></ul>
+    <div class="g" style="margin-top:12px" id="aForm">
+      <div><label for="aName">Imię</label><input id="aName" placeholder="np. Ola"></div>
+      <div><label for="aPin">PIN</label><input id="aPin" inputmode="numeric" maxlength="8" placeholder="4 cyfry"></div>
+      <div><label for="aSalon">Salon</label><select id="aSalon"></select></div>
+      <div><label for="aTel">Telefon</label><input id="aTel" type="tel" inputmode="tel" placeholder="np. 600 100 200"></div>
+      <div><label for="aMail">E-mail</label><input id="aMail" type="email" placeholder="opcjonalnie"></div>
+    </div>
+    <button type="button" class="add" id="aAdd">+ Dodaj pracownicę</button>
+    <button type="button" class="linkbtn" id="aCancel" hidden>Anuluj edycję</button>
+    <p class="msg" id="aMsg" role="status"></p>
+  </section>
+</div>
+
+<!-- BIURO -->
+<div id="v-biuro" hidden>
+  <section id="rozSec" class="rz" style="margin-bottom:20px">
+    <div class="dh"><h2>Różnice do wyjaśnienia <span class="cnt" id="rozCnt" hidden></span></h2><button type="button" class="linkbtn" id="rozHistBtn">Pokaż rozstrzygnięte</button></div>
+    <p class="hint">Każda różnica w kasie, sejfie albo na karcie promocyjnej, która nie zgodziła się po drugim liczeniu, oraz sprzedaż dopisana później. Rozstrzyga szef albo menager. „Znalezione / wyjaśnione” zeruje różnicę w rozpisce. „Przypisz” liczy ją tej osobie w rankingu.</p>
+    <ul class="dlist" id="rozList"></ul>
+    <ul class="dlist" id="rozHist" hidden></ul>
+    <p class="msg" id="rozMsg" role="status"></p>
+  </section>
+  <section id="lukiSec" hidden style="margin-bottom:20px"><h2>Luki w grafiku w najbliższym tygodniu</h2><p class="hint">Dni bez nikogo w grafiku. Ułóż je w zakładce „Grafiki”.</p><ul class="dlist" id="lukiList"></ul></section>
+  <div class="docs">
+    <section>
+      <h2>Ogłoszenia dla pracownic</h2>
+      <p class="hint">Pojawi się na górze ekranu u każdej pracownicy w wybranym salonie i w jej panelu. Widzisz, kto już przeczytał.</p>
+      <div class="fld"><label for="oTresc">Treść</label><textarea id="oTresc" rows="3" placeholder="np. W sobotę zebranie o 9:00"></textarea></div>
+      <div class="g"><div><label for="oSalon">Dla salonu</label><select id="oSalon"></select></div><div><label for="oDo">Ważne do (opcjonalnie)</label><input type="date" id="oDo"></div></div>
+      <button type="button" class="save dark" id="oAdd">Opublikuj</button>
+      <p class="msg" id="oMsg" role="status"></p>
+      <ul class="dlist" id="oList"></ul>
+    </section>
+    <div>
+      <section id="powSec" hidden>
+        <div class="dh"><h2>Powiadomienia</h2><button type="button" class="linkbtn" id="powRead">Oznacz jako przeczytane</button></div>
+        <p class="hint">Każde logowanie do biura (szef, menager).</p>
+        <ul class="plist" id="powList"></ul>
+      </section>
+      <section>
+        <h2>Co zrobiły dodatkowo</h2>
+        <ul class="plist" id="ddBiuro"></ul>
+      </section>
+    </div>
+  </div>
+  <div class="docs">
+    <section id="bioSec" hidden>
+      <h2>Profile biura</h2>
+      <p class="hint">Szef widzi wszystko. Menager nie widzi rozpisek, raportów ani PIN-ów pracownic. Przy każdym logowaniu do biura na e-mail profilu szefa przychodzi powiadomienie.</p>
+      <ul class="plist" id="bioList"></ul>
+      <div class="g" style="margin-top:12px">
+        <div><label for="bImie">Imię</label><input id="bImie" placeholder="np. Kasia"></div>
+        <div><label for="bRola">Rola</label><select id="bRola"><option value="menager">menager</option><option value="szef">szef</option></select></div>
+        <div><label for="bPin">PIN</label><input id="bPin" inputmode="numeric" maxlength="12" placeholder="6 do 12 cyfr"></div>
+        <div><label for="bTel">Telefon</label><input id="bTel" type="tel"></div>
+        <div><label for="bMail">E-mail</label><input id="bMail" type="email"></div>
+      </div>
+      <button type="button" class="add" id="bAdd">+ Dodaj profil</button>
+      <button type="button" class="linkbtn" id="bCancel" hidden>Anuluj edycję</button>
+      <p class="msg" id="bMsg" role="status"></p>
+    </section>
+    <section>
+      <h2>Ostatnie logowania</h2>
+      <p class="hint">Po 3 złych PIN-ach z rzędu logowanie blokuje się na 10 minut, po każdej kolejnej złej próbie dwa razy dłużej. Pełna lista jest w arkuszu bazy, w zakładce „Logowania”.</p>
+      <ul class="plist" id="logList"></ul>
+    </section>
+  </div>
+</div>
+
+<!-- BIURO: GRAFIKI -->
+<div id="v-graf" hidden>
+  <div class="dh"><h2>Grafiki</h2></div>
+  <div class="g" style="max-width:640px;margin-bottom:12px"><div><label for="grSalon">Salon</label><select id="grSalon"></select></div><div><label for="grMies">Miesiąc</label><input type="month" id="grMies"></div></div>
+  <div class="tabs" id="grTabs"><button type="button" data-g="pr" aria-pressed="true">Grafik pracy</button><button type="button" data-g="dy" aria-pressed="false">Dyspozycyjność</button><button type="button" data-g="cz" aria-pressed="false">Czystość</button></div>
+  <div id="gr-pr">
+    <div class="docs">
+      <section>
+        <h3>Dodaj zmianę</h3>
+        <div class="g"><div><label for="gzData">Dzień</label><input type="date" id="gzData"></div><div><label for="gzImie">Pracownica</label><select id="gzImie"></select></div><div><label for="gzOd">Od</label><input id="gzOd" inputmode="decimal" placeholder="10"></div><div><label for="gzDo">Do</label><input id="gzDo" inputmode="decimal" placeholder="20"></div></div>
+        <button type="button" class="add" id="gzAdd">+ Dodaj do grafiku</button>
+        <p class="msg" id="gzMsg" role="status"></p>
+        <h3>Szybciej</h3>
+        <p class="hint">Przepisuje zmiany z poprzedniego miesiąca na te same dni tygodnia. Tylko w dni, w których nikogo jeszcze nie ma. Potem popraw, co trzeba.</p>
+        <button type="button" class="ghost" id="gzKop">Skopiuj poprzedni miesiąc</button>
+        <h3>Podsumowanie godzin</h3>
+        <ul class="plist" id="grSuma"></ul>
+        <h3>Luki w grafiku</h3>
+        <p class="hint">Dni otwarte bez nikogo w grafiku. Podpowiedź: kto zaznaczył dostępność i ma jeszcze wolne godziny. Kliknij imię, żeby wpisać.</p>
+        <ul class="dlist" id="grLuki"></ul>
+      </section>
+      <section><h3 id="grTyt">Grafik</h3><div id="grDniH"></div><ul class="calg" id="grDni"></ul></section>
+    </div>
+  </div>
+  <div id="gr-dy" hidden><section><h3>Dyspozycyjność pracownic</h3><p class="hint">D = dostępna (godziny pod spodem), N = niedostępna, U = urlop. Puste = nie wpisała.</p><div class="scroll"><table class="dyt" id="grDy"></table></div></section></div>
+  <div id="gr-cz" hidden>
+    <div class="docs">
+      <section><h3>Kto co zrobił</h3><p class="hint">Inicjały pracownicy przy zadaniu = podpis w grafiku czystości.</p><div class="scroll"><table class="dyt" id="czTab"></table></div></section>
+      <section>
+        <h3>Zadania dla tego salonu</h3>
+        <p class="hint" id="czInfo"></p>
+        <div id="czEd"></div>
+        <button type="button" class="add" id="czPlus">+ Dodaj zadanie</button>
+        <button type="button" class="save dark" id="czSave">Zapisz listę dla tego salonu</button>
+        <button type="button" class="linkbtn" id="czReset">Wróć do wspólnej listy</button>
+        <p class="msg" id="czMsg" role="status"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- BIURO: USTERKI -->
+<div id="v-aw" hidden>
+  <h2>Usterki i awarie sprzętu</h2>
+  <section><div class="scroll"><table id="awSum"></table></div></section>
+  <div class="g" style="max-width:640px;margin:16px 0"><div><label for="awfS">Salon</label><select id="awfS"></select></div><div><label for="awfT">Status</label><select id="awfT"><option value="">Wszystkie nierozwiązane</option><option value="*">Wszystkie</option></select></div></div>
+  <ul class="dlist" id="awBList"></ul>
+  <p class="msg" id="awBMsg" role="status"></p>
+</div>
+
+<!-- BIURO: KARTY PRACY -->
+<div id="v-kpr" hidden>
+  <h2>Karty pracy</h2>
+  <div class="g" style="max-width:640px;margin-bottom:12px"><div><label for="kbImie">Pracownica</label><select id="kbImie"></select></div></div>
+  <section id="kbBox"></section>
+</div>
+
+<!-- SZEF: RANKING -->
+<div id="v-rank" hidden>
+  <div class="dh"><h2>Ranking pracownic</h2><input type="month" id="rkMies" aria-label="Miesiąc" style="width:auto"></div>
+  <p class="hint">Punkty 0–100: przychodzenie na swoje zmiany 30, dobre liczenie kasy 30, aktywność (co zrobiła dodatkowo + grafik czystości) 20, zdjęcia i filmiki na social media 20. Aktywność i social media liczą się względem najlepszej osoby w miesiącu. Gdy ktoś nie miał jeszcze zmian, za frekwencję i liczenie dostaje połowę punktów.</p>
+  <p class="msg" id="rkMsg" role="status"></p>
+  <section><div class="scroll"><table class="dyt" id="rkTab"></table></div></section>
+</div>
+
+<!-- SZEF: DOKUMENTY PRACOWNIC -->
+<div id="v-pdok" hidden>
+  <h2>Dokumenty pracownic</h2>
+  <p class="hint">Wyślij dokument do przeczytania lub podpisu. Pracownica zobaczy go na swoim koncie w zakładce „Moje dokumenty”. Pliki i podpisy leżą w folderze „Blue Solar – dokumenty pracownic” na Twoim Dysku.</p>
+  <div class="docs">
+    <section>
+      <h3>Nowy dokument</h3>
+      <div class="fld"><label for="pdTyt">Tytuł</label><input id="pdTyt" placeholder="np. Regulamin pracy 2027"></div>
+      <div class="fld"><label for="pdOpis">Krótki opis (opcjonalnie)</label><input id="pdOpis" placeholder="np. Przeczytaj i podpisz do piątku"></div>
+      <div class="fld"><label for="pdFile">Plik: PDF lub zdjęcie, do 10 MB</label><input id="pdFile" type="file" accept="application/pdf,image/*"></div>
+      <div class="fld"><div class="dh"><label style="margin:0">Dla kogo</label><button type="button" class="linkbtn" id="pdAll">Zaznacz wszystkie</button></div><div class="chkl" id="pdDla"></div></div>
+      <label class="chk"><input type="checkbox" id="pdPodpis" checked> Wymaga podpisu</label>
+      <button type="button" class="save dark" id="pdSend">Wyślij dokument</button>
+      <p class="msg" id="pdMsg" role="status"></p>
+    </section>
+    <section>
+      <h3>Wysłane</h3>
+      <div class="scroll"><table id="pdTab"></table></div>
+      <p class="msg" id="pdMsg2" role="status"></p>
+      <div class="sigbox" id="pdSig" hidden></div>
+    </section>
+  </div>
+</div>
+</div></main>
+<div class="undo" id="undo" role="status" hidden><span id="undoTxt"></span><button type="button" id="undoBtn">Cofnij</button></div>
+<div class="bar" id="bar" hidden><span id="barTxt">Najpierw policz kasy na otwarcie</span><a href="#zam">Zamknięcie ↓</a></div>
+
+
+<script>
+window.addEventListener("error",e=>{try{const el=document.getElementById("homeErr");if(el)el.textContent="Błąd strony: "+(e.message||e.error)+" (wiersz "+(e.lineno||"?")+":"+e.colno+") "+[...document.scripts].map((s,k)=>k+":"+(s.text.split("\n")[e.lineno-1]||"").slice(Math.max(0,e.colno-80),e.colno+80)).join(" || ")}catch(x){}});
+window.addEventListener("unhandledrejection",e=>{try{const el=document.getElementById("homeErr");if(el&&!el.textContent)el.textContent="Błąd: "+(e.reason&&e.reason.message||e.reason)}catch(x){}});
+</script>
+<script>
+{
+/* ---------- połączenie z Apps Script ---------- */
+/* płynność (Filip 2026-12-09): gdy serwer jest zajęty (kolejka zapisu, za dużo wywołań naraz), telefon sam ponawia do 4 razy, zamiast pokazywać błąd */
+const ZAJETY=/limitu czasu blokady|lock timeout|timed out waiting for lock|zbyt wiele jednoczesnych|too many simultaneous/i;
+const apiRaw1=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>{const m=String(e&&e.message||e).replace(/^Error:\s*/,"");if(m.startsWith("SESJA")){wyloguj();rej(new Error("Sesja wygasła. Zaloguj się ponownie."))}else rej(new Error(m))})[fn](...a));
+const apiRaw=async(fn,...a)=>{for(let i=0;;i++){try{return await apiRaw1(fn,...a)}catch(e){if(i>=4||!ZAJETY.test(e.message))throw e;await new Promise(r=>setTimeout(r,1000*(i+1)+Math.random()*1500))}}};
+/* Filip 2026-12-07: wpisana awaria „przez chwilę się nie przenosiła”. Każdy odczyt (rozpiska, kafelki, inny dzień) najpierw czeka, aż ostatnie wpisy trafią do arkusza. */
+const CZYT=["roznice","korekty","start","ranking","dodatkoweBiuro","dzien","kp","ogloszenia","dodatkowe","mojeDok","mojPanel","zadaniaDzis","grafik","dyspozycyjnosc","usterki","kartaPracy","lukiTydzien","kafelkiSzefa","powiadomienia","logowania","pracownice","rozpiska","kartyDok","czystoscMiesiac"];
+const MEMC={};const memClear=()=>{for(const k in MEMC)delete MEMC[k]};
+const api=async(fn,...a)=>{if(fn!=="zapiszKarte"&&typeof czekajNaZapis==="function")await czekajNaZapis();if(!CZYT.includes(fn))memClear();return apiRaw(fn,...a)};
+/* płynność: pokaż od razu ostatnio pobrane dane, a świeże dociągnij w tle (rysuje drugi raz tylko, gdy coś się zmieniło) */
+async function apiC(fn,args,draw){const k=fn+"|"+(ses?.imie||"")+"|"+JSON.stringify(args),old=MEMC[k];if(old!==undefined)draw(old,true);
+ const d=await api(fn,ses.token,...args);const nw=JSON.stringify(d);if(nw!==JSON.stringify(old))draw(d,false);MEMC[k]=JSON.parse(nw);return d}
+const PRZ={
+ "Automat nie przyjmuje":{z:-1,c:true,h:"Monety przelatują. Klient płaci do kasy (paragon), wpuszczamy go z karty. Kwota awarii na minus."},
+ "Automat połyka":{z:-1,c:true,h:"Automat zjadł monety. Brakującą kwotę bierzemy od klienta (paragon), uruchamiamy z karty. Kwota awarii na minus."},
+ "Doładowanie z kasy":{z:1,c:false,h:"Brak środków na kartach. Woreczek z sejfu wrzucamy do automatu. Kwota na plus. Zapisz też na karcie dziennej."},
+ "Automat błędnie nabija":{z:0,c:false,k:true,h:"Kwota wyrównująca do faktycznego stanu karty. Opisz w komentarzu."},
+ "Inne":{z:0,c:false,k:true,h:"Opisz dokładnie w komentarzu, co się stało."}};
+const KASY=["kasa 1","kasa 2","kasetka"];
+const FISK=[["sterowniki","Sterowniki"],["bar","Napoje"],["zakupKarty","Zakup karty"],["doladowania","Doładowania kart"]];
+/* Filip 2026-12-07: sterowniki, zakup karty i doładowania wpisuje tylko szef */
+const FISK_SZEF=["sterowniki","zakupKarty","doladowania"];
+const MIES=["styczeń","luty","marzec","kwiecień","maj","czerwiec","lipiec","sierpień","wrzesień","październik","listopad","grudzień"];
+const DT=["nd","pn","wt","śr.","czw.","pt.","so"];
+const COLS=[["osoby","Osoby"],["sterowniki","Kasa sterowniki"],["bar","Napoje"],["kosmetyki","Kosmetyki (gotówka)"],["perfumy","Perfumy (gotówka)"],["zakupKarty","Zakup karty"],["doladowania","Doładowania kart"],["razem","Kasa razem"],["serwisy","Serwisy / awarie (na minus kasy)"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const zl=n=>(Math.round(n*100)/100).toLocaleString("pl-PL",{minimumFractionDigits:2,maximumFractionDigits:2})+" zł";
+const f2=n=>zl(n).replace(" zł","");
+const sz=n=>(n>0?"+":n<0?"−":"")+zl(Math.abs(n));
+const num=v=>{const n=parseFloat(String(v??"").replace(",","."));return isFinite(n)?n:0};
+const has=v=>v!==undefined&&v!==null&&v!=="";
+const opts=(list,sel)=>list.map(x=>`<option${x===sel?" selected":""}>${esc(x)}</option>`).join("");
+const cap=k=>k[0].toUpperCase()+k.slice(1);
+const cls=n=>n===null||n===undefined||Math.abs(n)<.005?"":n>0?"pos":"neg";
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+/* sesja tylko w tej karcie: po zamknięciu i ponownym otwarciu aplikacja zawsze startuje od wyboru salonu */
+const ss={get(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set(k,v){try{v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,v)}catch(e){}}};
+ls.set("bs_ses",null);
+
+/* ---------- stan ---------- */
+let B=null,ses=null,cur=null,view="home",mod="kd",docTab="rozp",busy=false,selName="";
+const SAL=()=>B.salony,byN=n=>B.salony.find(s=>s.n===n),SN=()=>B.salony.map(s=>s.n);
+function setBusy(on,el){busy=on;document.body.style.cursor=on?"progress":"";if(el)el.disabled=on}
+const DNI=["niedziela","poniedziałek","wtorek","środa","czwartek","piątek","sobota"],MIESD=["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września","października","listopada","grudnia"];
+const dlugo=d=>{const x=new Date(d+"T12:00:00");return `${DNI[x.getDay()]}, ${x.getDate()} ${MIESD[x.getMonth()]} ${x.getFullYear()}`};
+
+/* ---------- nawigacja ---------- */
+const VIEWS=["home","login","szef","prz","salon","dok","pdok","prac","biuro","graf","aw","kpr","rank"];
+function show(v){if(typeof flush==="function")flush();view=v;VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);applyOwner();
+ document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v||(v==="salon"&&b.dataset.v==="prz")));
+ $("bar").hidden=!(v==="salon"&&mod==="kd");
+ if(v==="home")renderHome();if(v==="prz")odswiezStart().then(renderTiles);if(v==="dok"){if(cur&&SN().includes(cur))$("dSalon").value=cur;renderDoc()}if(v==="pdok")pdLoad();if(v==="prac")loadStaff();if(v==="salon")renderSalon();if(v==="biuro")biuroLoad();if(v==="graf")grLoad();if(v==="aw")awbLoad();if(v==="kpr")kbLoad();if(v==="rank")rkLoad();if(v==="szef")renderB();if(ses?.szef&&wlasc())powBadgeLoad();window.scrollTo(0,0)}
+const wlasc=()=>!!ses?.szef&&(ses.rola||"szef")==="szef";
+function applyOwner(){const o=!!ses?.szef;document.body.classList.toggle("boss",o);
+ $("nav").hidden=!o;$("badge").hidden=!o;$("who").hidden=!ses;$("navRozp").hidden=!wlasc();$("navRank").hidden=!wlasc();$("badge").textContent=wlasc()?"PANEL SZEFA":"BIURO";
+ $("whoName").textContent=!ses?"":o?(ses.imie||"Szef")+(ses.rola==="menager"?" · menager":""):ses.imie+(cur?" · "+cur:ses.panel?" · mój panel":"");
+ $("kdData").readOnly=!o;$("kpData").readOnly=!o;$("kdDataBox").hidden=!o;$("kpDataBox").hidden=!o}
+function zapiszSesje(){ss.set("bs_ses",ses?JSON.stringify(Object.assign({},ses,{cur:cur})):null)}
+/* Filip 2026-12-08: kliknięcie logo = wyloguj i wróć do ekranu startowego (wybór panelu, salonu, biura). Zaległe wpisy zapisują się przed wyjściem. */
+function doStartu(){if(ses){wyloguj();cur=null;zapiszSesje()}show("home");window.scrollTo(0,0)}
+$("logoHome").addEventListener("click",doStartu);$("logoHome").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();doStartu()}});
+function wyloguj(){if(typeof flush==="function")flush();memClear();oglT=0;const szef=ses?.szef;ses=null;zapiszSesje();mod="kd";
+ if(!szef&&cur){openLogin()}else{show("home")}}
+
+/* ---------- start (pracownica) ---------- */
+function renderHome(){if(!B)return;const last=ls.get("bs_salon"),i=SN().indexOf(last);
+ $("lastBtn").hidden=i<0;if(i>=0){$("lastName").textContent=last;$("lastBtn").dataset.s=i}
+ $("tiles").innerHTML=SAL().map((s,i)=>`<button type="button" class="tile" data-s="${i}"><span><b>${esc(s.n)}</b>${s.o?`<span class="old">${esc(s.o)}</span>`:""}</span><span class="chev" aria-hidden="true">›</span></button>`).join("")}
+async function odswiezStart(){try{B=await api("start");ls.set("bs_B",JSON.stringify(B));$("homeErr").textContent=""}catch(e){$("homeErr").textContent="Nie udało się połączyć: "+e.message}}
+
+/* ---------- szef: przegląd salonów ---------- */
+let diffs=[];
+async function renderTiles(){if(!B)return;
+ const draw=()=>{$("ptiles").innerHTML=SAL().map((s,i)=>{const st=B.status[i];
+  let h=st==="zamknieta"?`<span class="chip ok">dziś zamknięta</span>`:st==="otwarta"?`<span class="chip open">dziś otwarta</span>`:`<span class="chip">dziś bez karty</span>`;
+  const d=diffs[i];if(d)h+=`<span class="chip bad">${esc(d.data.slice(8)+"."+d.data.slice(5,7))}: ${esc(sz(d.roznica))}</span>`;
+  return `<button type="button" class="tile" data-ps="${i}"><span><b>${esc(s.n)}</b><span class="st">${h}</span></span><span class="chev" aria-hidden="true">›</span></button>`}).join("")};
+ draw();try{diffs=await api("kafelkiSzefa",ses.token);draw()}catch(e){}}
+
+/* ---------- logowanie ---------- */
+function openSalon(i){cur=B.salony[i].n;ls.set("bs_salon",cur);openLogin()}
+let loginMode="salon";
+function openPanelLogin(){loginMode="panel";cur=null;$("lEyebrow").textContent="Mój panel pracownicy";$("lTitle").textContent="Zaloguj się bez wybierania salonu";$("backHome").textContent="← Wróć";
+ selName="";const list=[...new Set(B.pracownice.map(p=>p.imie))];
+ $("lNames").innerHTML=list.length?list.map(n=>`<button type="button" data-name="${esc(n)}" aria-pressed="false">${esc(n)}</button>`).join(""):`<p class="note" style="grid-column:1/-1">Nie ma jeszcze pracownic.</p>`;
+ $("loginMsg").textContent="";$("lPin").value="";show("login")}
+function openLogin(){loginMode="salon";$("lEyebrow").textContent="Logowanie do salonu";$("backHome").textContent="← Inny salon";$("lTitle").textContent=cur;selName="";const list=B.pracownice.filter(p=>!p.salon||p.salon===cur);
+ $("lNames").innerHTML=list.length?list.map(p=>`<button type="button" data-name="${esc(p.imie)}" aria-pressed="false">${esc(p.imie)}</button>`).join(""):`<p class="note" style="grid-column:1/-1">Nie ma jeszcze pracownic dla tego salonu. Szef dodaje je w Panelu szefa.</p>`;
+ if(list.length===1)pickName(list[0].imie);
+ $("loginMsg").textContent="";$("lPin").value="";show("login")}
+function pickName(n){selName=n;document.querySelectorAll("#lNames button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.name===n));$("lPin").focus()}
+async function login(){const m=$("loginMsg"),pin=$("lPin").value.trim();
+ if(!selName){m.textContent="Stuknij swoje imię.";return}if(!pin){m.textContent="Wpisz PIN.";$("lPin").focus();return}
+ m.textContent="Sprawdzam…";setBusy(true,$("loginBtn"));
+ try{ses=loginMode==="panel"?await api("zalogujPanel",selName,pin):await api("zaloguj",cur,selName,pin);mod=ses.panel?"pn":"kd";zapiszSesje();m.textContent="";enterSalon()}
+ catch(e){m.textContent=e.message;$("lPin").value="";$("lPin").focus()}finally{setBusy(false,$("loginBtn"))}}
+let selB="";
+function renderB(){const l=B?.biuro||[];selB="";$("bNames").innerHTML=l.map(p=>`<button type="button" data-bname="${esc(p.imie)}" aria-pressed="false">${esc(p.imie)}</button>`).join("");if(l.length===1)pickB(l[0].imie)}
+function pickB(n){selB=n;document.querySelectorAll("#bNames button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.bname===n));$("sPin").focus()}
+async function loginSzef(){const m=$("sMsg");if(!selB){m.textContent="Stuknij swoje imię.";return}m.textContent="Sprawdzam…";setBusy(true,$("szefBtn"));
+ try{ses=await api("zalogujBiuro",selB,$("sPin").value.trim());cur=null;zapiszSesje();$("sPin").value="";m.textContent="";show("prz")}
+ catch(e){m.textContent=e.message;$("sPin").value=""}finally{setBusy(false,$("szefBtn"))}}
+function enterSalon(){$("kdData").value=B.dzis;$("kpData").value=B.dzis;kp.karta=null;zapiszSesje();show("salon");if(ses.panel)mdLoad()}
+
+function renderSalon(){const o=!!ses?.szef,pn=!!ses?.panel;$("sName").textContent=pn?"Mój panel":cur;
+ $("sEyebrow").textContent=o?"Podgląd salonu":pn?ses.imie:"Salon";$("sDate").textContent=o?"":dlugo(B.dzis);$("sBack").hidden=!o;
+ const allowed=o?["kd","kp","gc","aw"]:pn?["pn","gp","dy","kpr","dd","md"]:["gc","kd","kp","gp","aw"]/* Filip 2026-12-08: „Co zrobiłam dodatkowo”, karta pracy, dyspozycyjność i dokumenty tylko w panelu pracownicy */;if(!allowed.includes(mod))mod=allowed[0];
+ {const mb=q=>document.querySelector('#mods [data-m="'+q+'"]');mb("gp").textContent=pn?"Grafik pracy":"Grafik";
+  /* Filip 2026-12-09: w panelu dwie osobne zakładki obok siebie, zaraz po „Mój panel” */
+  if(pn){mb("pn").after(mb("gp"));mb("gp").after(mb("dy"))}else{mb("gc").after(mb("gp"));mb("aw").before(mb("gp"))}}document.querySelectorAll("#mods button").forEach(b=>{b.hidden=!allowed.includes(b.dataset.m);b.setAttribute("aria-pressed",b.dataset.m===mod)});
+ ["kd","kp","md","gp","dy","gc","pn","dd","aw","kpr"].forEach(m=>$("m-"+m).hidden=m!==mod);$("bar").hidden=mod!=="kd";
+ if(mod==="kd")loadDay();if(mod==="kp")kpLoad();if(mod==="md")mdLoad();if(mod==="pn")pnLoad();if(mod==="dd")ddLoad();if(mod==="gc")zdLoad();if(mod==="gp")gpLoad();if(mod==="dy"){if(!$("dyMies").value)$("dyMies").value=nextM(B.dzis.slice(0,7));dyLoad()}if(mod==="aw")awLoad();if(mod==="kpr")kprLoad($("kprBox"),"");
+ if(o)$("oglBox").innerHTML="";else if(mod!=="pn")oglLoad();else oglDraw()}
+
+/* ========== KARTA DZIENNA ========== */
+const S={kos:[],per:[],aw:[],wp:[],ps:[],open:{},sejfO:{},sejf:{},kst:{},ksList:[],count:{},fisk:{},osoby:{},obrot:{},status:"nowa",openAt:null,wO:null,wZ:null,por:null};
+function rowHTML(type,r,i){
+ const k=`<select data-t="${type}" data-i="${i}" data-f="kasa" aria-label="Kasa">${opts(KASY,r.kasa)}</select>`;
+ const x=`<button type="button" class="x" data-del="${type}" data-i="${i}" aria-label="Usuń">×</button>`;
+ const amt=`<input type="number" inputmode="decimal" step="0.01" data-t="${type}" data-i="${i}" data-f="kwota" value="${esc(r.kwota)}" placeholder="Kwota zł" aria-label="Kwota">`;
+ if(type==="kos")return `<div class="row"><select class="wide" data-t="kos" data-i="${i}" data-f="nazwa" aria-label="Produkt"><option value="">Wybierz produkt</option>${opts(B.kosmetyki,r.nazwa)}</select>${x}<div class="seg wide" role="group" aria-label="Płatność"><button type="button" data-t="kos" data-i="${i}" data-pay="Gotówka" aria-pressed="${r.plat==="Gotówka"}">Gotówka</button><button type="button" data-t="kos" data-i="${i}" data-pay="Karta" aria-pressed="${r.plat==="Karta"}">Karta</button></div><span></span>${amt}${r.plat==="Gotówka"?k:"<span></span>"}</div>`;
+ if(type==="per")return `<div class="row"><input class="wide" data-t="per" data-i="${i}" data-f="nazwa" value="${esc(r.nazwa)}" placeholder="Nazwa perfum" aria-label="Nazwa perfum">${x}<div class="seg wide" role="group" aria-label="Płatność"><button type="button" data-t="per" data-i="${i}" data-pay="Gotówka" aria-pressed="${r.plat==="Gotówka"}">Gotówka</button><button type="button" data-t="per" data-i="${i}" data-pay="Karta" aria-pressed="${r.plat==="Karta"}">Karta</button></div><span></span>${amt}${r.plat==="Gotówka"?k:"<span></span>"}</div>`;
+ if(type==="aw")return `<div class="row"><input type="number" inputmode="numeric" data-t="aw" data-i="${i}" data-f="kabina" value="${esc(r.kabina)}" placeholder="Nr kabiny" aria-label="Nr kabiny">${amt}${x}<input class="wide" data-t="aw" data-i="${i}" data-f="powod" value="${esc(r.powod)}" placeholder="Powód / komentarz" aria-label="Powód"><span></span>${k}</div>`;
+ if(type==="ps")return `<div class="row"><div class="seg wide" role="group" aria-label="Kierunek"><button type="button" data-t="ps" data-i="${i}" data-kier="do sejfu" aria-pressed="${r.kierunek==="do sejfu"}">Z kasy do sejfu</button><button type="button" data-t="ps" data-i="${i}" data-kier="do kasy" aria-pressed="${r.kierunek==="do kasy"}">Z sejfu do kasy</button></div>${x}${amt}${k}</div>`;
+ return `<div class="row"><div class="seg wide" role="group" aria-label="Rodzaj"><button type="button" data-t="wp" data-i="${i}" data-typ="Wpłata" aria-pressed="${r.typ==="Wpłata"}">Wpłata</button><button type="button" data-t="wp" data-i="${i}" data-typ="Wypłata" aria-pressed="${r.typ==="Wypłata"}">Wypłata</button><button type="button" data-t="wp" data-i="${i}" data-typ="Zaliczka" aria-pressed="${r.typ==="Zaliczka"}">Zaliczka</button></div>${x}${amt}${k}<span></span><input class="wide" data-t="wp" data-i="${i}" data-f="powod" value="${esc(r.powod)}" placeholder="Powód" aria-label="Powód"></div>`}
+function renderRows(t){$(t).innerHTML=S[t].map((r,i)=>rowHTML(t,r,i)).join("")}
+function sums(){const z=()=>Object.fromEntries(KASY.map(k=>[k,0]));const o={kos:z(),per:z(),aw:z(),wp:z(),ps:z(),kG:0,kK:0,pG:0,pK:0,aw_:0,wp_:0};
+ S.kos.forEach(r=>{const a=num(r.kwota);if(r.plat==="Karta")o.kK+=a;else{o.kG+=a;o.kos[r.kasa||"kasa 1"]+=a}});
+ S.per.forEach(r=>{const a=num(r.kwota);if(r.plat==="Karta")o.pK+=a;else{o.pG+=a;o.per[r.kasa||"kasa 1"]+=a}});
+ S.aw.forEach(r=>{const a=num(r.kwota);o.aw_+=a;o.aw[r.kasa||"kasa 1"]+=a});
+ S.wp.forEach(r=>{const a=Math.abs(num(r.kwota))*(r.typ==="Wpłata"?1:-1);o.wp_+=a;o.wp[r.kasa||"kasa 1"]+=a});
+ S.ps.forEach(r=>{o.ps[r.kasa||"kasa 1"]+=Math.abs(num(r.kwota))*(r.kierunek==="do sejfu"?-1:1)});return o}
+function paint(){const o=sums();
+ $("kosG").textContent=zl(o.kG);$("kosK").textContent=zl(o.kK);$("perG").textContent=zl(o.pG);$("perK").textContent=zl(o.pK);$("awT").textContent=zl(o.aw_);$("wpT").textContent=zl(o.wp_);
+ $("tKos").textContent=zl(o.kK);$("tPer").textContent=zl(o.pK);const tv=$("kdTerm").value,op=tv===""?null:num(tv)-o.kK-o.pK;$("tSum").textContent=op===null?"–":zl(op);
+ $("tVer").innerHTML=op!==null&&op<-.005?`<div class="verdict v-bad" style="font-size:17px">✗ Terminal jest mniejszy niż kosmetyki i perfumy kartą<small>Sprawdź kwotę z terminala i płatności kartą.</small></div>`:"";
+ drawKT(o)}
+function drawKT(o){o=o||sums();const ol=S.status!=="nowa",cl=S.status==="zamknieta",ro=cl&&!ses?.szef;
+ const inp=(attr,k,val,dis)=>`<input type="number" inputmode="decimal" step="${attr==="osoby"?1:0.01}" data-${attr}="${k}" value="${esc(val)}" placeholder="0" ${dis?"readonly":""} aria-label="${attr} ${k}">`;
+ const tot=(obj)=>KASY.reduce((t,k)=>t+num(obj[k]),0);
+ const auto=(lab,obj,extra,small)=>`<div class="l">${lab}${small?`<small>${small}</small>`:""}</div>${KASY.map(k=>`<div class="v">${esc(f2(obj[k]))}</div>`).join("")}<div class="v t">${esc(f2(tot(obj)+(extra||0)))}</div>`;
+ const row=(lab,attr,obj,dis,isInt,small)=>`<div class="l">${lab}${small?`<small>${small}</small>`:""}</div>${KASY.map(k=>`<div>${inp(attr,k,obj[k]??"",dis)}</div>`).join("")}<div class="v t" data-tot="${attr}">${isInt?tot(obj):esc(f2(tot(obj)))}</div>`;
+ const dz=Object.fromEntries(KASY.map(k=>[k,o.kos[k]+o.per[k]+o.aw[k]+o.wp[k]])),ob=Object.fromEntries(KASY.map(k=>[k,o.kos[k]+o.per[k]]));
+ const pop=Object.fromEntries(KASY.map(k=>[k,ol?num(S.open[k]):null])),nast=Object.fromEntries(KASY.map(k=>[k,ol?num(S.open[k])+dz[k]+o.ps[k]:null]));
+ const autoN=(lab,obj,small,strong)=>`<div class="l">${strong?"<b>"+lab+"</b>":lab}${small?`<small>${small}</small>`:""}</div>${KASY.map(k=>`<div class="v">${obj[k]===null?"–":esc(f2(obj[k]))}</div>`).join("")}<div class="v t">${KASY.some(k=>obj[k]===null)?"–":esc(f2(tot(obj)))}</div>`;
+ $("kTab").innerHTML=`<div></div>${KASY.map(k=>`<div class="h">${cap(k)}</div>`).join("")}<div class="h">Razem</div>`+
+  row("Ilość osób","osoby",S.osoby,ro,true)+
+  auto("Kosmetyki",o.kos,0,"tylko gotówka")+auto("Perfumy",o.per,0,"tylko gotówka")+
+  autoN("Obrót dzienny",ob,"kosmetyki + perfumy gotówką",true)+
+  auto("Awarie i wrzuty",o.aw,0,"z minusem = z kasy")+auto("Wpłaty / wypłaty",o.wp)+
+  autoN("Kasa dzienna",dz,"obrót + awarie + wpłaty",true)+
+  `<div class="sep"></div>`+autoN("Kasa z poprzedniego dnia",pop,"policzone na otwarciu")+
+  (S.ps.some(r=>num(r.kwota))?auto("Przeniesienia sejf ↔ kasa",o.ps,0,"plus = z sejfu do kasy"):"")+
+  (cl||ses?.szef?autoN("Kasa na następny dzień",nast,"poprzedni dzień + kasa dzienna + przeniesienia",true):"")+
+  row("Gotówka w kasie","count",S.count,cl||!ol,false,"policz i wpisz")+
+  row("Sejf na następny dzień","sejf",S.sejf,ro||!ol,false,"policz każdy sejf")}
+function verdictHTML(w){if(!w)return "";
+ if(!w.porownanie)return `<div class="verdict v-na">Nie ma z czym porównać<small>Brak zamkniętej karty z poprzedniego dnia pracy. Ten stan będzie punktem startowym.</small></div>`;
+ const det=ses?.szef&&w.kasy?`<small>${KASY.flatMap(k=>[w.kasy[k].roznicaOtwarcie==null?"":`${cap(k)}: ${esc(sz(w.kasy[k].roznicaOtwarcie))}`,w.kasy[k].roznicaSejf==null?"":`sejf (${k}): ${esc(sz(w.kasy[k].roznicaSejf))}`]).concat((w.karty||[]).map(x=>`karta ${x.karta}: ${esc(sz(x.roznica))} (system ${esc(zl(x.system))})`)).filter(Boolean).join(" · ")}</small>`:"";
+ if(!w.zle.length)return `<div class="verdict v-ok">✓ Zgadza się${det}</div>`;
+ return `<div class="verdict v-bad">✗ Nie zgadza się z poprzednią zmianą<small>Różnica w: ${esc(w.zle.join(", "))}. Biuro dostało powiadomienie i wyjaśni to z Tobą.</small>${det}</div>`}
+function renderCounts(){const ol=S.status!=="nowa",cl=S.status==="zamknieta";
+ $("openIn").innerHTML=KASY.map(k=>`<div><label>${cap(k)}</label><input type="number" inputmode="decimal" step="0.01" data-open="${k}" value="${esc(S.open[k])}" placeholder="0,00" ${ol?"readonly":""} aria-label="${k} na otwarcie"></div>`).join("")+
+  KASY.map(k=>`<div><label>Sejf (${k})</label><input type="number" inputmode="decimal" step="0.01" data-sejfo="${k}" value="${esc(S.sejfO[k])}" placeholder="0,00" ${ol?"readonly":""} aria-label="sejf ${k} na otwarcie"></div>`).join("");
+ const ks=S.ksList;$("kstBox").hidden=!ks.length||ol;
+ $("kstBox").innerHTML=ks.length&&!ol?`<p class="sub" style="margin:0 0 4px">Karty promocyjne z poprzedniej zmiany</p><p class="hint" style="margin-bottom:8px">Sprawdź, ile jest na każdej z tych kart, i wpisz. Porównamy to z zamknięciem poprzedniej zmiany.</p><div class="g3">${ks.map(k=>`<div><label>Karta ${k}</label><input type="number" inputmode="decimal" step="0.01" data-kst="${k}" value="${esc(S.kst[k]??"")}" placeholder="0,00" aria-label="Stan karty ${k}"></div>`).join("")}</div>`:"";
+ $("openBtn").hidden=ol;
+ $("openMsg").innerHTML=ol?verdictHTML(S.wO)+`<p class="note">Zatwierdzone${S.openAt?" o "+esc(new Date(S.openAt).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})):""}${ses?.szef&&S.por?" · porównano z zamknięciem z "+esc(S.por):""}${ses?.szef&&S.wO?.suma!=null?" · różnica "+esc(sz(S.wO.suma)):""}.</p>`:"";
+ $("closeVerdict").innerHTML=cl?verdictHTML(S.wZ):"";
+ drawKT();$("kdTerm").readOnly=cl&&!ses?.szef;$("kdKF").readOnly=cl&&!ses?.szef;
+ $("fiskIn").innerHTML=FISK.filter(([k])=>ses?.szef||!FISK_SZEF.includes(k)).map(([k,l])=>`<div><label>${l}</label><input type="number" inputmode="decimal" step="0.01" data-fisk="${k}" value="${esc(S.fisk[k])}" placeholder="0,00" ${cl&&!ses?.szef?"readonly":""}></div>`).join("");
+ $("closeBtn").hidden=cl;$("draftBtn").hidden=!ol||(cl&&!ses?.szef);$("draftBtn").textContent=cl?"Zapisz poprawki (szef)":"Zapisz teraz (zapisuje się też samo)";
+ $("closeHint").textContent=!ol?"Najpierw zatwierdź stan kas i sejfów na otwarcie.":cl?"Zmiana zamknięta. Karta jest zapisana.":"Podsumowanie liczy się samo. Na koniec wpisz ilość osób, policz gotówkę w każdej kasie i każdy sejf, przepisz raport z kasy fiskalnej. Po zamknięciu zobaczysz, czy kasa się zgadza.";
+ $("barTxt").textContent=!ol?"Najpierw policz kasy i sejfy na otwarcie":cl?"Zmiana zamknięta":"Zmiana otwarta, zamknięcie na koniec dnia";
+ const w=S.wZ,showR=ses?.szef&&cl&&w&&w.kasy&&KASY.some(k=>w.kasy[k].policzone!=null);$("result").hidden=!showR;
+ if(showR){$("drawers").innerHTML=KASY.map(k=>{const p=w.kasy[k];return `<div class="dw"><div class="dh"><h3>${cap(k)}</h3><span class="num ${cls(p.roznica)}" style="font-weight:800">${p.roznica===null?"–":esc(sz(p.roznica))}</span></div><p class="note" style="margin:4px 0 0">Z poprzedniego dnia ${esc(zl(p.otwarcie))} + kasa dzienna ${esc(zl(p.kasaDzienna??(p.oczekiwane-p.otwarcie)))} = powinno być <b class="num">${esc(zl(p.oczekiwane))}</b>, policzone ${p.policzone===null?"–":esc(zl(p.policzone))}</p></div>`}).join("");
+  $("diffAll").textContent=sz(w.suma||0);$("diffAll").className="num "+cls(w.suma);$("diffTxt").textContent=Math.abs(w.suma||0)<.005?"Kasa się zgadza.":w.suma>0?"W kasie było więcej, niż powinno.":"W kasie brakowało pieniędzy."}}
+const blank={kos:()=>({nazwa:"",kwota:"",plat:"Gotówka",kasa:"kasa 1"}),per:()=>({nazwa:"",kwota:"",plat:"Gotówka",kasa:"kasa 1"}),aw:()=>({kabina:"",kwota:"",powod:"",kasa:"kasa 1"}),wp:()=>({typ:"Wypłata",kwota:"",powod:"",kasa:"kasa 1"}),ps:()=>({kierunek:"do sejfu",kwota:"",kasa:"kasa 1"})};
+function fill(d){S.status=d.status;S.openAt=d.otwarcieGodzina||null;S.wO=d.wOtwarcie||null;S.wZ=d.wZamkniecie||null;S.por=d.porownanoZ||null;
+ $("kdUw").value=d.uwagi||"";$("kdTerm").value=d.terminal??"";$("kdKF").value=d.kasaFiskalna??"";
+ S.osoby=Object.fromEntries(KASY.map(k=>[k,d.osoby?.[k]??""]));S.obrot=Object.fromEntries(KASY.map(k=>[k,d.obrot?.[k]??""]));
+ S.per=(d.perfumy||[]).map(r=>({nazwa:r.nazwa,kwota:r.kwota,plat:r.platnosc,kasa:r.kasa||"kasa 1",kor:r.korekta||""}));S.przy="";S.sejf=Object.fromEntries(KASY.map(k=>[k,d.sejf?.[k]??""]));
+ S.kos=(d.kosmetyki||[]).map(r=>({nazwa:r.nazwa,kwota:r.kwota,plat:r.platnosc,kasa:r.kasa||"kasa 1",kor:r.korekta||""}));if(d.status!=="zamknieta"&&!S.kos.length)S.kos=[blank.kos()];
+ S.aw=(d.awarie||[]).map(r=>({...r}));S.wp=(d.wplatyWyplaty||[]).map(r=>({...r}));S.ps=(d.przeniesienia||[]).map(r=>({...r}));
+ S.fisk=Object.fromEntries(FISK.map(([k])=>[k,d.fiskalna?.[k]??""]));
+ KASY.forEach(k=>{S.open[k]=d.otwarcie?.[k]??"";S.count[k]=d.policzone?.[k]??""});KASY.forEach(k=>S.sejfO[k]=d.sejfOtwarcie?.[k]??"");S.ksList=d.status==="nowa"?(d.kartyDoSprawdzenia||[]):[];S.kst={};
+ if(d.data)$("kdData").value=d.data;
+ const dr=d.status!=="zamknieta"?draftGet():null;
+ if(dr&&dr.pending)applyDraft(dr.p);
+ if(dr)KASY.forEach(k=>{if(!has(S.count[k])&&has(dr.p.policzone?.[k]))S.count[k]=dr.p.policzone[k];if(!has(S.sejf[k])&&has(dr.p.sejf?.[k]))S.sejf[k]=dr.p.sejf[k];if(d.status==="nowa"){if(has(dr.p.otwarcie?.[k]))S.open[k]=dr.p.otwarcie[k];if(has(dr.p.sejfOtwarcie?.[k]))S.sejfO[k]=dr.p.sejfOtwarcie[k]}});
+ if(dr&&d.status==="nowa"&&dr.p.kartyStan)S.kst=Object.assign({},dr.p.kartyStan);
+ if(d.status!=="zamknieta"&&!S.kos.length)S.kos=[blank.kos()];
+ $("asMsg").textContent=dr&&dr.pending?"Przywrócono wpisy zapamiętane w telefonie.":"";
+ if(dr&&dr.pending)setTimeout(autosave,300);
+ renderRows("kos");renderRows("per");renderRows("aw");renderRows("wp");renderRows("ps");renderCounts();paint()}
+async function loadDay(){asLast="";$("kdMsg").textContent="Wczytuję…";$("openMsg").textContent="";
+ try{fill(await api("dzien",ses.token,cur,$("kdData").value||B.dzis));$("kdMsg").textContent=""}catch(e){$("kdMsg").textContent=e.message}}
+function payload(){return {osoby:S.osoby,terminal:$("kdTerm").value,kasaFiskalna:$("kdKF").value,perfumy:S.per.map(r=>({nazwa:r.nazwa,kwota:r.kwota,platnosc:r.plat,kasa:r.plat==="Gotówka"?r.kasa:"",korekta:r.kor||""})),uwagi:$("kdUw").value,sejf:S.sejf,sejfOtwarcie:S.sejfO,kartyStan:S.kst,
+ kosmetyki:S.kos.map(r=>({nazwa:r.nazwa,kwota:r.kwota,platnosc:r.plat,kasa:r.plat==="Gotówka"?r.kasa:"",korekta:r.kor||""})),awarie:S.aw,wplatyWyplaty:S.wp,przeniesienia:S.ps,
+ fiskalna:S.fisk,otwarcie:S.open,policzone:S.count}}
+async function save(akcja,okText,btn,extra){if(busy)return;const m=$("kdMsg");if(asP)await asP;clearTimeout(asT);asT=null;asQ=null;m.textContent="Zapisuję…";setBusy(true,btn);
+ try{const r=await api("zapiszKarte",ses.token,cur,$("kdData").value||B.dzis,akcja,Object.assign(payload(),extra||{}));
+  if(r&&r.powtorz){liczJeszcze(r);m.textContent=akcja==="otworz"?"":"Nie zgadza się. Policz jeszcze raz.";return}
+  if(r&&r.przyczyna){pytajPrzyczyne(r);m.textContent="";return}
+  fill(r);m.textContent=okText;
+  if(akcja==="zamknij")ls.set(dKey(),null);else if(akcja==="zapisz")draftSave(false);
+  const i=SN().indexOf(cur);if($("kdData").value===B.dzis&&i>=0)B.status[i]=S.status}
+ catch(e){m.textContent=e.message;if(akcja==="otworz")$("openMsg").textContent=e.message}finally{setBusy(false,btn)}}
+const F=$("m-kd");
+F.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.id==="openBtn"){if(KASY.some(k=>!has(S.open[k])||!has(S.sejfO[k]))){$("openMsg").textContent="Wpisz stan każdej kasy i każdego sejfu. Jeśli pusty, wpisz 0.";return}
+ if(S.ksList.some(k=>!has(S.kst[k]))){$("openMsg").textContent="Wpisz stan każdej karty promocyjnej z listy. Jeśli pusta, wpisz 0.";return}save("otworz","Stan na otwarcie zapisany.",b);return}
+ if(b.id==="draftBtn"){save("zapisz","Zapisano.",b);return}
+ if(b.dataset.add){S[b.dataset.add].push(blank[b.dataset.add]());renderRows(b.dataset.add);paint();$(b.dataset.add).lastElementChild?.querySelector("select,input")?.focus();return}
+ if(b.dataset.del){const t=b.dataset.del,i=+b.dataset.i,r=S[t].splice(i,1)[0];renderRows(t);paint();undoShow(t,i,r);return}
+ if(b.dataset.pay){S[b.dataset.t][+b.dataset.i].plat=b.dataset.pay;renderRows(b.dataset.t);paint();return}
+ if(b.dataset.typ){S.wp[+b.dataset.i].typ=b.dataset.typ;renderRows("wp");paint()}
+ if(b.dataset.kier){S.ps[+b.dataset.i].kierunek=b.dataset.kier;renderRows("ps");paint()}});
+F.addEventListener("input",e=>{const t=e.target,d=t.dataset;if(t.readOnly)return;
+ if(d.t&&d.f){S[d.t][+d.i][d.f]=t.value;paint();return}
+ if(d.open){S.open[d.open]=t.value;return}if(d.sejfo){S.sejfO[d.sejfo]=t.value;return}if(d.kst){S.kst[d.kst]=t.value;draftSave(true);return}if(d.fisk){S.fisk[d.fisk]=t.value;return}
+ const upd=(attr,obj,isInt)=>{const c=document.querySelector(`#kTab [data-tot="${attr}"]`);if(c){const v=KASY.reduce((a,k)=>a+num(obj[k]),0);c.textContent=isInt?v:f2(v)}};
+ if(d.count){S.count[d.count]=t.value;upd("count",S.count);return}
+ if(d.sejf){S.sejf[d.sejf]=t.value;upd("sejf",S.sejf);return}
+ if(d.osoby){S.osoby[d.osoby]=t.value;upd("osoby",S.osoby,true);return}
+ if(t.id==="kdTerm")paint()});
+F.addEventListener("submit",e=>{e.preventDefault();const m=$("kdMsg");if(document.activeElement?.closest?.("#korBox"))return;
+ if(S.status==="nowa"){m.textContent="Najpierw zatwierdź stan kasy na otwarcie.";$("otw").scrollIntoView({behavior:"smooth"});return}
+ if(KASY.some(k=>!has(S.count[k]))){m.textContent="Policz i wpisz gotówkę w każdej kasie. Jeśli jest pusta, wpisz 0.";return}
+ if(KASY.some(k=>!has(S.sejf[k]))){m.textContent="Wpisz, ile zostaje w każdym sejfie na następny dzień. Jeśli pusty, wpisz 0.";document.querySelector('#kTab [data-sejf]')?.focus();return}
+ save("zamknij","Zmiana zamknięta, karta zapisana.",$("closeBtn"),S.przy?{przyczyna:S.przy}:null)});
+/* ---------- Różnice (Filip 2026-12-08): drugie liczenie na ślepo i przyczyna ---------- */
+const nazwyZle=z=>z.map(x=>x.startsWith("karta ")?"karta promocyjna "+x.slice(6):x).join(", ");
+function liczJeszcze(r){const op=r.kind==="open";
+ r.zle.forEach(x=>{const sj=x.match(/^sejf \((.+)\)$/);if(op){if(sj)S.sejfO[sj[1]]="";else if(x.startsWith("karta "))S.kst[x.slice(6)]="";else S.open[x]=""}else if(KASY.includes(x))S.count[x]="";else if(sj)S.sejf[sj[1]]=""});
+ if(op)S.ksList=S.ksList;renderCounts();draftSave(true);
+ const h=`<div class="verdict v-bad">✗ Nie zgadza się: ${esc(nazwyZle(r.zle))}<small>Policz jeszcze raz, dokładnie, i wpisz ponownie (puste pola). To drugie liczenie. Jeśli znowu się nie zgodzi, różnica trafi do biura do wyjaśnienia.</small></div>`;
+ if(op){$("openMsg").innerHTML=h;$("otw").scrollIntoView({behavior:"smooth"})}else{$("closeVerdict").innerHTML=h;$("kTab").scrollIntoView({behavior:"smooth"})}}
+const PRZY=[["zapomniana sprzedaż","Zapomniałam wpisać sprzedaż"],["źle wydana reszta","Źle wydałam resztę"],["pieniądze w złej kasie","Pieniądze są w innej kasie"],["nie wiem","Nie wiem"]];
+function pytajPrzyczyne(r){$("closeVerdict").innerHTML=`<div class="verdict v-bad">✗ Nadal się nie zgadza: ${esc(nazwyZle(r.zle))}<small>Co mogło się stać? Wybierz. Biuro dostanie powiadomienie i wyjaśni to z Tobą.</small></div><div class="przy">${PRZY.map(([v,l])=>`<button type="button" class="ghost" data-przy="${esc(v)}">${esc(l)}</button>`).join("")}</div>`;$("closeVerdict").scrollIntoView({behavior:"smooth"})}
+F.addEventListener("click",e=>{const b=e.target.closest("[data-przy]");if(!b)return;const v=b.dataset.przy;S.przy=v;
+ if(v==="zapomniana sprzedaż"){$("closeVerdict").innerHTML=`<div class="verdict v-na">Dopisz brakującą sprzedaż<small>Dodaj kosmetyk lub perfumy w karcie wyżej, a potem jeszcze raz kliknij „Zamknij zmianę”. Jeśli dalej się nie zgodzi, różnica trafi do biura.</small></div>`;$("kos").scrollIntoView({behavior:"smooth"});return}
+ save("zamknij","Zmiana zamknięta. Różnica trafiła do biura do wyjaśnienia.",$("closeBtn"),{przyczyna:v})});
+/* ---------- dopisanie zapomnianej sprzedaży z wcześniejszego dnia ---------- */
+function korInit(){const d0=new Date(B.dzis+"T12:00:00"),ds=[];for(let i=0;i<8;i++){const d=new Date(d0-i*864e5),iso=d.toISOString().slice(0,10);ds.push(`<option value="${iso}">${i===0?"dziś":i===1?"wczoraj":""} ${iso.slice(8)}.${iso.slice(5,7)}</option>`)}
+ $("korData").innerHTML=ds.join("");$("korData").value=ds.length>1?new Date(d0-864e5).toISOString().slice(0,10):B.dzis;$("korKasa").innerHTML=opts(KASY,"kasa 1");$("korLista").innerHTML=(B.kosmetyki||[]).map(x=>`<option value="${esc(x)}">`).join("")}
+const korSt={otwarta:"czeka na biuro",zatwierdzona:"zatwierdzona",odrzucona:"odrzucona"};
+function korDraw(l){$("korList").innerHTML=l.map(x=>`<li><div><b>${esc(x.opis)} · ${esc(zl(x.kwota))} ${x.platnosc==="Karta"?"kartą":"gotówką"}</b><span class="note">zmiana ${esc(x.dotyczy.slice(8))}.${esc(x.dotyczy.slice(5,7))} · dopisała ${esc(x.zglosila)} · ${esc(korSt[x.status]||x.status)}</span></div></li>`).join("")}
+$("korOpen").addEventListener("click",()=>{const f=$("korForm");f.hidden=!f.hidden;if(!f.hidden){korInit();apiC("korekty",[cur],korDraw).catch(()=>{})}});
+$("korBtn").addEventListener("click",async()=>{const m=$("korMsg");m.textContent="Wysyłam…";
+ try{korDraw(await api("dopiszKorekte",ses.token,cur,{data:$("korData").value,typ:$("korTyp").value,nazwa:$("korNazwa").value,kwota:$("korKwota").value,platnosc:$("korPlat").value,kasa:$("korKasa").value,powod:$("korPowod").value}));
+  ["korNazwa","korKwota","korPowod"].forEach(i=>$(i).value="");m.textContent="Wysłane do biura. Po zatwierdzeniu trafi do karty z tamtego dnia."}catch(e){m.textContent=e.message}});
+$("kdData").addEventListener("change",loadDay);
+
+/* ---------- cofnij usunięcie wpisu (Filip 2026-12-07: przypadkowo usunięty kosmetyk) ---------- */
+let undoD=null,undoT=null;
+function undoShow(t,i,r){const opis={kos:"kosmetyk",per:"perfumy",aw:"awarię",ps:"przeniesienie",wp:t==="wp"&&r.typ==="Wpłata"?"wpłatę":"wypłatę"}[t];
+ const nm=r.nazwa||r.powod||"";undoD={t,i,r,key:dKey()};$("undoTxt").textContent=`Usunięto ${opis}${nm?": "+nm:""}${has(r.kwota)?" ("+zl(num(r.kwota))+")":""}`;
+ $("undo").hidden=false;clearTimeout(undoT);undoT=setTimeout(undoHide,20000)}
+function undoHide(){$("undo").hidden=true;undoD=null}
+$("undoBtn").addEventListener("click",()=>{const u=undoD;if(!u)return;undoHide();
+ if(u.key!==dKey())return;S[u.t].splice(Math.min(u.i,S[u.t].length),0,u.r);renderRows(u.t);paint();markDirty()});
+$("kdData").addEventListener("change",undoHide);
+
+/* ---------- autozapis: każda zmiana sama trafia do arkusza, a kopia zostaje w telefonie
+   (gdy ktoś przypadkiem zamknie aplikację albo nie ma internetu, wpisy wracają po ponownym wejściu) ---------- */
+let asT=null,asBusy=false,asQ=null,asP=null,asErr=false;
+const dKey=()=>"bs_kd_"+cur+"_"+($("kdData").value||B.dzis);
+function draftSave(pending){ls.set(dKey(),JSON.stringify({p:payload(),pending:pending,ts:Date.now()}))}
+function draftGet(){try{return JSON.parse(ls.get(dKey())||"null")}catch(e){return null}}
+const fromRow=r=>({nazwa:r.nazwa,kwota:r.kwota,plat:r.platnosc,kasa:r.kasa||"kasa 1",kor:r.korekta||""});
+function applyDraft(p){if(!p)return;S.osoby=p.osoby||S.osoby;$("kdTerm").value=p.terminal??"";if(p.kasaFiskalna!==undefined)$("kdKF").value=p.kasaFiskalna??"";$("kdUw").value=p.uwagi||"";if(p.sejf&&typeof p.sejf==="object")S.sejf=Object.assign({},S.sejf,p.sejf);
+ S.per=(p.perfumy||[]).map(fromRow);S.kos=(p.kosmetyki||[]).map(fromRow);S.aw=(p.awarie||[]).map(r=>({...r}));S.wp=(p.wplatyWyplaty||[]).map(r=>({...r}));if(p.przeniesienia)S.ps=p.przeniesienia.map(r=>({...r}));S.fisk=Object.assign({},S.fisk,p.fiskalna||{})}
+const canAuto=()=>ses&&(S.status==="otwarta"||(S.status==="zamknieta"&&ses.szef));
+/* każda zmiana zapamiętuje, KTÓRY salon i dzień zapisać, więc zmiana daty lub widoku nie przeniesie wpisów na inny dzień */
+function markDirty(){if(!ses||(S.status==="zamknieta"&&!ses.szef))return;draftSave(true);
+ asQ={token:ses.token,salon:cur,date:$("kdData").value||B.dzis,key:dKey(),p:payload(),ok:canAuto(),status:S.status};
+ $("asMsg").textContent="Zapisywanie…";clearTimeout(asT);asT=setTimeout(autosave,2500)}
+let asLast="";
+function autosave(){clearTimeout(asT);asT=null;const q=asQ;if(!q)return Promise.resolve();
+ if(!q.ok){asQ=null;if(q.key===dKey())$("asMsg").textContent=q.status==="nowa"?"Wpisy są zapamiętane w telefonie. Trafią do arkusza po zatwierdzeniu stanu na otwarcie.":"";return Promise.resolve()}
+ if(asBusy||busy){asT=setTimeout(autosave,400);return asP||Promise.resolve()}
+ asQ=null;const qj=JSON.stringify([q.salon,q.date,q.p]);if(qj===asLast){ls.set(q.key,JSON.stringify({p:q.p,pending:false,ts:Date.now()}));if(q.key===dKey())$("asMsg").textContent="✓ Zapisano";return Promise.resolve()}asBusy=true;
+ asP=(async()=>{try{await apiRaw("zapiszKarte",q.token,q.salon,q.date,"zapisz",q.p);asErr=false;asLast=qj;
+   if(!asQ){ls.set(q.key,JSON.stringify({p:q.p,pending:false,ts:Date.now()}));if(q.key===dKey())$("asMsg").textContent="✓ Zapisano automatycznie o "+new Date().toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})}}
+  catch(e){asErr=true;if(!asQ)asQ=q;if(q.key===dKey())$("asMsg").textContent="Nie udało się zapisać w arkuszu ("+e.message+"). Wpisy są w telefonie, spróbuję ponownie.";if(!asT)asT=setTimeout(autosave,15000)}
+  finally{asBusy=false;asP=null}})();
+ return asP}
+async function czekajNaZapis(){try{if(asP)await asP;if(asQ&&!asErr)await autosave();if(asP)await asP}catch(e){}}
+F.addEventListener("input",e=>{if(!e.target.readOnly&&!e.target.closest("#korBox"))markDirty()});
+F.addEventListener("click",e=>{const b=e.target.closest("button");if(b&&(b.dataset.add||b.dataset.del||b.dataset.pay||b.dataset.typ||b.dataset.kier))markDirty()});
+const flush=()=>{if(asT||asQ)autosave()};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flush()});
+window.addEventListener("pagehide",flush);
+
+/* ========== KARTY PROMOCYJNE ========== */
+const kp={karta:null,typ:"opalanie",kab:null,znak:-1,d:null};
+$("przyczyna").innerHTML=Object.keys(PRZ).map(s=>`<option>${s}</option>`).join("");
+$("chips").innerHTML=[5,8,10,12,15,20].map(m=>`<button type="button" data-mm="${m}">${m}</button>`).join("");
+const cena=()=>byN(cur).cena;
+async function kpLoad(){$("kpMsg").dataset.keep="";try{kp.d=await api("kp",ses.token,cur,$("kpData").value||B.dzis);kpRender()}catch(e){$("kpMsg").dataset.keep=1;$("kpMsg").textContent=e.message}}
+function kpCalc(){const m=parseFloat($("minuty").value)||0,t=kp.typ,p=PRZ[$("przyczyna").value];
+ if(t==="opalanie")return kp.kab?-Math.round(m*cena()*100)/100:null;
+ if(t==="awaria"&&p.c)return kp.kab&&m>0?-Math.round(m*cena()*100)/100:null;
+ const v=parseFloat(String($("kwota").value).replace(",","."));if(t==="awaria")return isFinite(v)&&v!==0?v:null;return v>0?v:null}
+function kpCards(){if(!kp.d)return;let loaded=0,used=0;
+ $("cards").innerHTML=kp.d.salda.map((s,i)=>{const k=i+1;if(s!==null)used++;if(s!==null&&s>=100)loaded++;
+  return `<button type="button" class="card ${s===null?"empty":s<30?"low":""} ${kp.karta===k?"sel":""}" data-k="${k}" aria-pressed="${kp.karta===k}"><b>Karta ${k}</b><span>${s===null?"brak":esc(zl(s))}</span></button>`}).join("");
+ $("cardsInfo").textContent=`${used} w użyciu · ${loaded} naładowanych (≥ 100 zł)`;$("kpWarn").hidden=!(used&&loaded<4)}
+function kpForm(){const t=kp.typ,p=PRZ[$("przyczyna").value],n=byN(cur).kab;
+ document.querySelectorAll("#kpTabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t));
+ $("rPrz").hidden=t!=="awaria";$("przHelp").textContent=p.h;
+ const showCab=t==="opalanie"||(t==="awaria"&&p.c);$("rCab").hidden=!showCab;$("rMin").hidden=!showCab;$("rKw").hidden=showCab;
+ 
+ $("kwLabel").textContent=t==="stan"?"Stan karty według automatu (zł)":t==="doladowanie"?"Kwota doładowania (zł)":"Kwota awarii (zł): bez znaku = plus, z minusem (np. −2) = minus";
+ if(kp.kab>n)kp.kab=null;
+ $("cab").innerHTML=Array.from({length:n},(_,i)=>`<button type="button" data-c="${i+1}" aria-pressed="${kp.kab===i+1}">${i+1}<small>${cena().toFixed(2).replace(".",",")}</small></button>`).join("");
+ const kreq=t==="awaria"&&!!p.k;$("komReq").textContent=kreq?"(wymagany)":"(opcjonalnie)";
+ const k=kpCalc(),s=kp.karta&&kp.d?kp.d.salda[kp.karta-1]:null;
+ let h=`<div><span>Karta</span><b>${kp.karta?"nr "+kp.karta:"wybierz kartę"}</b></div>`;
+ if(showCab)h+=`<div><span>${kp.kab?"Kabina "+kp.kab:"wybierz kabinę"} × ${parseFloat($("minuty").value)||0} min × ${cena().toFixed(2).replace(".",",")} zł</span><b class="${k<0?"neg":""}">${k===null?"–":esc(sz(k))}</b></div>`;
+ else if(t!=="stan")h+=`<div><span>Kwota</span><b class="${k<0?"neg":"pos"}">${k===null?"–":esc(sz(k))}</b></div>`;
+ const nowy=k===null||(s===null&&t!=="stan")?null:t==="stan"?k:s+k;
+ h+=`<div><span>Stan przed</span><span>${s===null?"brak stanu":esc(zl(s))}</span></div><div class="bigr"><span>Nowe saldo</span><span class="${nowy!==null&&nowy<0?"neg":""}">${nowy===null?"–":esc(zl(nowy))}</span></div>`;
+ $("receipt").innerHTML=h;
+ let why="";if(!kp.karta)why="Wybierz kartę.";else if(k===null)why=showCab?"Wybierz kabinę i minuty.":"Wpisz kwotę.";else if(s===null&&t!=="stan")why="Karta nie ma stanu. Najpierw użyj „Ustaw stan”.";else if(kreq&&!$("komentarz").value.trim())why="Dla tej przyczyny wpisz komentarz.";else if(nowy<0)why="Saldo spadłoby poniżej zera. Wybierz inną kartę.";
+ $("kpSave").disabled=!!why||busy;if(!$("kpMsg").dataset.keep)$("kpMsg").textContent=why}
+const label=r=>r.typ==="opalanie"?"Opalanie":r.typ==="stan"?"Stan karty":r.typ==="doladowanie"?"Doładowanie":r.przyczyna;
+function li(r,del){const d=r.kabina?`kabina ${esc(r.kabina)} · ${esc(r.minuty)} min`:"";
+ return `<li><span class="tag ${r.typ==="awaria"?"aw":""}">${esc(label(r))}</span><span><b>Karta ${esc(r.karta)}</b> <span class="t">${del?"":esc(r.data.split("-").reverse().join("."))+" "}${r.kiedy?esc(r.kiedy.slice(11,16))+" · ":""}${r.autor?esc(r.autor)+(d?" · ":""):""}${d}${r.komentarz?" · "+esc(r.komentarz):""}</span></span><span class="k ${r.typ==="stan"?"":r.kwota<0?"neg":"pos"}">${esc(r.typ==="stan"?"= "+zl(r.kwota):sz(r.kwota))}</span>${del?`<button class="del" data-id="${esc(r.id)}" type="button">Usuń</button>`:"<span></span>"}</li>`}
+function kpLog(){if(!kp.d)return;let l=kp.d.dnia;if($("onlyCard").checked&&kp.karta)l=l.filter(r=>r.karta===kp.karta);
+ $("logTitle").textContent="Ruchy dnia "+kp.d.data.split("-").reverse().join(".");
+ $("kpLog").innerHTML=l.length?l.slice().reverse().map(r=>li(r,true)).join(""):`<li class="note" style="display:block">Brak ruchów w tym dniu.</li>`;
+ const a=kp.d.awarie;$("kpAw").innerHTML=a.length?a.slice().reverse().map(r=>li(r,false)).join(""):`<li class="note" style="display:block">Brak awarii w tym miesiącu.</li>`}
+function kpRender(){const h=!!(kp.d&&kp.d.ukryte);$("kpForm").hidden=h;$("cards").hidden=h;document.querySelectorAll('#kpTabs [data-t="doladowanie"],#kpTabs [data-t="stan"]').forEach(b=>b.hidden=!ses?.szef);if(!ses?.szef&&(kp.typ==="doladowanie"||kp.typ==="stan"))kp.typ="opalanie";kpCards();if(h){$("cardsInfo").textContent="Salda kart zobaczysz po otwarciu zmiany w Karcie dziennej.";$("kpWarn").hidden=true}kpForm();kpLog()}
+$("m-kp").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.k){kp.karta=+b.dataset.k;$("kpMsg").dataset.keep="";kpRender()}
+ else if(b.dataset.c){kp.kab=+b.dataset.c;kpForm()}
+ else if(b.dataset.mm){$("minuty").value=b.dataset.mm;kpForm()}
+ else if(b.dataset.t){kp.typ=b.dataset.t;const p=PRZ[$("przyczyna").value];if(p.z)kp.znak=p.z;$("kpMsg").dataset.keep="";kpForm()}
+ else if(b.id==="plus"||b.id==="minus"){$("minuty").value=Math.max(0,(parseFloat($("minuty").value)||0)+(b.id==="plus"?1:-1));kpForm()}
+ else if(b.classList.contains("del")){if(b.dataset.armed)kpRemove(b.dataset.id);else{b.dataset.armed=1;b.textContent="Na pewno?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Usuń"}},4000)}}});
+["minuty","kwota","komentarz"].forEach(id=>$(id).addEventListener("input",()=>{$("kpMsg").dataset.keep="";kpForm()}));
+$("przyczyna").addEventListener("change",()=>{const p=PRZ[$("przyczyna").value];if(p.z)kp.znak=p.z;kpForm()});
+$("onlyCard").addEventListener("change",kpLog);$("kpData").addEventListener("change",kpLoad);
+$("kpForm").addEventListener("submit",async e=>{e.preventDefault();if(busy||kpCalc()===null||!kp.karta)return;
+ const m={karta:kp.karta,typ:kp.typ,kabina:kp.kab,minuty:$("minuty").value,kwota:$("kwota").value,znak:1,przyczyna:$("przyczyna").value,komentarz:$("komentarz").value.trim(),data:$("kpData").value};
+ setBusy(true,$("kpSave"));$("kpMsg").dataset.keep=1;$("kpMsg").textContent="Zapisuję…";
+ try{kp.d=await api("kpDodaj",ses.token,cur,m);const z=kp.d.zapisano;$("komentarz").value="";$("kwota").value="";$("kpMsg").textContent=`Zapisano: karta ${z.karta}, ${sz(z.kwota)}. Nowe saldo ${zl(z.saldo)}.`}
+ catch(err){$("kpMsg").textContent=err.message}finally{setBusy(false);kpRender()}});
+async function kpRemove(id){try{kp.d=await api("kpUsun",ses.token,cur,id);kpRender()}catch(e){$("kpMsg").dataset.keep=1;$("kpMsg").textContent=e.message}}
+
+/* ========== DOKUMENTY ========== */
+let DOC=null;
+function initDoc(){$("dSalon").innerHTML=`<option value="*">Wszystkie salony</option>`+opts(SN(),SN()[0]);
+ $("dMies").innerHTML=MIES.map((m,i)=>`<option value="${i}">${cap(m)}</option>`).join("");
+ $("dMies").value=+B.dzis.slice(5,7)-1;$("dRok").value=+B.dzis.slice(0,4)}
+async function renderDoc(){document.querySelectorAll("#docTabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.d===docTab));
+ $("docRozp").hidden=docTab!=="rozp";$("docKart").hidden=docTab!=="kart";
+ const s=$("dSalon").value,y=+$("dRok").value,m=+$("dMies").value;$("xlSalon").disabled=s==="*";
+ $("docMsg").textContent="Wczytuję…";
+ try{if(docTab==="kart")drawKart(s,await api("kartyDok",ses.token,s,y,m));else{DOC=await api("rozpiska",ses.token,s,y,m);drawRozp(s)}$("docMsg").textContent=""}
+ catch(e){$("docMsg").textContent=e.message}}
+function drawRozp(s){const d=DOC;
+ if(d.wszystkie){const R=d.wszystkie;
+  $("rozp").innerHTML=`<thead><tr><th>Salon</th>${COLS.map(c=>`<th>${c[1]}</th>`).join("")}<th>Różnice kasowe</th></tr></thead><tbody>${R.map(r=>`<tr><td><button type="button" class="ghost" style="min-height:34px;padding:2px 10px" data-goto="${esc(r.n)}">${esc(r.n)}</button></td>${COLS.map(([k])=>`<td>${k==="osoby"?esc(r.T[k]):esc(f2(r.T[k]))}</td>`).join("")}<td>${r.dniRoznic?`<span class="chip bad">${r.dniRoznic} dni, ${esc(sz(r.sumaRoznic))}</span>`:`<span class="chip ok">✓</span>`}</td></tr>`).join("")}</tbody>
+   <tfoot><tr><td>Razem</td>${COLS.map(([k])=>{const t=R.reduce((a,r)=>a+r.T[k],0);return `<td>${k==="osoby"?t:esc(f2(t))}</td>`}).join("")}<td></td></tr></tfoot>`;return}
+ const rows=d.dni,T={};COLS.forEach(([k])=>T[k]=rows.reduce((t,r)=>t+num(r.v[k]),0));
+ $("rozp").innerHTML=`<thead><tr><th>Data</th><th class="l">Dzień</th>${COLS.map(c=>`<th>${c[1]}</th>`).join("")}<th>Kasa</th></tr></thead><tbody>${rows.map(r=>{
+  if(r.off)return `<tr class="off"><td>${r.d}</td><td class="l" colspan="${COLS.length+2}">${esc(r.off)}</td></tr>`;
+  const kasa=r.status==="brak"?`<span class="chip">brak karty</span>`:r.status!=="zamknieta"?`<span class="chip open">otwarta</span>`:r.roznica!=null&&Math.abs(r.roznica)>=.005?`<span class="chip bad">${esc(f2(r.roznica))}</span>`:`<span class="chip ok">✓</span>`;
+  return `<tr><td>${r.d}</td><td class="l">${DT[r.wd]}</td>${COLS.map(([k])=>{const v=r.v[k];const t=k==="razem"?"":` class="ed${r.man[k]?" man":""}" data-date="${r.date}" data-f="${k}" title="${r.man[k]?"Poprawione ręcznie. Z karty: "+esc(r.auto[k]??"brak"):"Kliknij, żeby poprawić"}"`;
+   return `<td${t}>${v==null||(k==="razem"&&!r.any)?"":k==="osoby"?esc(v):esc(f2(v))}</td>`}).join("")}<td>${kasa}</td></tr>`}).join("")}</tbody>
+  <tfoot><tr><td colspan="2">Razem</td>${COLS.map(([k])=>`<td>${k==="osoby"?T[k]:esc(f2(T[k]))}</td>`).join("")}<td></td></tr></tfoot>`}
+function drawKart(s,d){const row=(a,T)=>`<td>${f2(T.a)}</td><td class="neg">${f2(T.z)}</td><td>${f2(T.d)}</td><td class="${T.w<0?"neg":""}">${f2(T.w)}</td><td><b>${f2(T.e)}</b></td>`;
+ const head=`<thead><tr><th>${s==="*"?"Salon":"Karta"}</th><th>Stan pocz.</th><th>Zużycie</th><th>Doład.</th><th>Awarie</th><th>Stan końc.</th></tr></thead>`;
+ if(d.wszystkie){$("kSum").innerHTML=head+`<tbody>${d.wszystkie.map(r=>`<tr><td>${esc(r.n)}</td>${row(0,r.T)}</tr>`).join("")}</tbody>`;return}
+ $("kSum").innerHTML=head+`<tbody>${d.wiersze.map(r=>`<tr><td>${r.k}</td>${row(0,r)}</tr>`).join("")||`<tr><td colspan="6" class="note">Brak ruchów kart w tym miesiącu.</td></tr>`}</tbody><tfoot><tr><td>Razem</td>${row(0,d.T)}</tr></tfoot>`}
+["dSalon","dMies","dRok"].forEach(id=>$(id).addEventListener("change",renderDoc));
+$("docTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){docTab=b.dataset.d;renderDoc()}});
+$("rozp").addEventListener("click",e=>{const g=e.target.closest("[data-goto]");if(g){$("dSalon").value=g.dataset.goto;renderDoc();return}
+ const td=e.target.closest("td.ed");if(!td||td.querySelector("input"))return;
+ const s=$("dSalon").value,date=td.dataset.date,f=td.dataset.f,r=DOC.dni.find(x=>x.date===date);
+ td.innerHTML=`<input type="number" step="0.01" inputmode="decimal" value="${esc(r.man[f]?r.v[f]:"")}" placeholder="auto" aria-label="Popraw">`;const inp=td.querySelector("input");inp.focus();
+ let done=false;const fin=async ok=>{if(done)return;done=true;if(!ok){drawRozp(s);return}
+  $("docMsg").textContent="Zapisuję poprawkę…";try{DOC=await api("poprawka",ses.token,s,date,f,inp.value.trim());drawRozp(s);$("docMsg").textContent=inp.value.trim()===""?"Przywrócono wartość z karty dziennej.":"Poprawka zapisana."}catch(err){$("docMsg").textContent=err.message;drawRozp(s)}};
+ inp.addEventListener("keydown",ev=>{if(ev.key==="Enter")fin(true);if(ev.key==="Escape")fin(false)});inp.addEventListener("blur",()=>fin(true))});
+async function eksport(all,btn){if(busy)return;const m=$("docMsg");m.textContent=all?"Odświeżam 12 rozpisek na Dysku. To może potrwać 1–3 minuty…":"Odświeżam rozpiskę na Dysku…";setBusy(true,btn);
+ try{const r=await api("eksport",ses.token,all?"*":$("dSalon").value,+$("dRok").value);
+  $("links").innerHTML=r.map(x=>`<li style="grid-template-columns:minmax(0,1fr) auto auto"><b>${esc(x.nazwa)}</b><a href="${esc(x.url)}" target="_blank" rel="noopener">Otwórz</a><a href="${esc(x.xlsx)}" target="_blank" rel="noopener">Pobierz .xlsx</a></li>`).join("");m.textContent="Gotowe."}
+ catch(e){m.textContent=e.message}finally{setBusy(false,btn)}}
+$("xlSalon").addEventListener("click",e=>eksport(false,e.currentTarget));$("xlAll").addEventListener("click",e=>eksport(true,e.currentTarget));
+
+/* ========== PRACOWNICE ========== */
+let STAFF=[],pEdit=null;
+function staffForm(p){pEdit=p?{imie:p.imie,salon:p.salon}:null;$("aName").value=p?p.imie:"";$("aPin").value="";$("aPin").placeholder=p?"bez zmiany":"4 cyfry";$("aSalon").value=p?p.salon:"";$("aTel").value=p?.tel||"";$("aMail").value=p?.email||"";
+ $("aAdd").textContent=p?"Zapisz zmiany":"+ Dodaj pracownicę";$("aCancel").hidden=!p;if(p)$("aName").focus()}
+function drawStaff(list){STAFF=list;$("pList").innerHTML=list.length?list.map(p=>`<li style="grid-template-columns:minmax(0,1fr) auto 44px"><span><b>${esc(p.imie)}</b><br><span class="note">${esc(p.salon||"wszystkie salony")}${p.tel?" · "+esc(p.tel):""}${p.email?" · "+esc(p.email):""}${p.zastepstwa?"<br>zastępstwa: "+esc(p.zastepstwa):""}</span></span><span class="note" style="text-align:right">${p.pin?"PIN "+esc(p.pin)+" ":""}${wlasc()?`<button type="button" class="ghost" style="min-height:30px;padding:2px 10px" data-ped="${esc(p.imie)}" data-dels="${esc(p.salon)}">Edytuj</button>`:""}${p.blokadaDo?` · <b style="color:var(--bad)">zablokowana do ${esc(p.blokadaDo)}</b> <button type="button" class="ghost" style="min-height:30px;padding:2px 10px" data-unblk="${esc(p.imie)}" data-dels="${esc(p.salon)}">Odblokuj</button>`:""}</span>${wlasc()?`<button type="button" class="x" data-delp="${esc(p.imie)}" data-dels="${esc(p.salon)}" aria-label="Usuń ${esc(p.imie)}">×</button>`:"<span></span>"}</li>`).join(""):`<li class="note" style="display:block">Nikogo jeszcze nie ma. Dodaj pierwszą pracownicę.</li>`;
+ B.pracownice=list.map(p=>({imie:p.imie,salon:p.salon}))}
+async function loadStaff(){staffForm(null);const wl=wlasc();$("aForm").hidden=!wl;$("aAdd").hidden=!wl;try{drawStaff(await api("pracownice",ses.token))}catch(e){$("aMsg").textContent=e.message}}
+function drawLog(l){$("logList").innerHTML=l.length?l.map(r=>`<li style="grid-template-columns:auto minmax(0,1fr) auto"><span class="note num">${esc(r[0].slice(5,16))}</span><span><b>${esc(r[2])}</b> <span class="note">${esc(r[1])}</span></span><span class="${r[3]==="OK"?"":"neg"}">${esc(r[3])}</span></li>`).join(""):`<li class="note" style="display:block">Brak logowań.</li>`}
+async function unblock(imie,salon){try{drawStaff(await api("odblokuj",ses.token,imie,salon));drawLog(await api("logowania",ses.token));$("aMsg").textContent=`Odblokowano: ${imie}.`}catch(e){$("aMsg").textContent=e.message}}
+async function addStaff(){const m=$("aMsg"),n=$("aName").value.trim();m.textContent="Zapisuję…";
+ const ed=!!pEdit;try{drawStaff(await api("zapiszPracownice",ses.token,{imie:n,pin:$("aPin").value.trim(),salon:$("aSalon").value,tel:$("aTel").value,email:$("aMail").value,stare:pEdit}));staffForm(null);m.textContent=ed?`Zapisano: ${n}.`:`Dodano: ${n}.`}catch(e){m.textContent=e.message}}
+async function delStaff(imie,salon){try{drawStaff(await api("usunPracownice",ses.token,imie,salon))}catch(e){$("aMsg").textContent=e.message}}
+
+/* ========== OGŁOSZENIA (pracownica) ========== */
+let OGL=[];
+let oglT=0,oglK="";
+async function oglLoad(){if(!ses||ses.szef)return;const k=(ses.imie||"")+"|"+(cur||"");if(OGL&&oglK===k&&Date.now()-oglT<60000){oglDraw();return}
+ try{OGL=await api("ogloszenia",ses.token,cur||"");oglT=Date.now();oglK=k;oglDraw()}catch(e){}}
+function oglHTML(o){return `<div class="ogl ${o.przeczytane?"read":""}"><span class="note">${esc(o.dodano)} · ${esc(o.autor)}${o.salon?" · "+esc(o.salon):""}</span><p>${esc(o.tresc)}</p>${!o.przeczytane?`<button type="button" class="ghost" data-oread="${esc(o.id)}">Przeczytałam ✓</button>`:""}</div>`}
+function oglDraw(){$("oglBox").innerHTML=mod==="pn"||ses?.szef?"":OGL.filter(o=>!o.przeczytane).map(oglHTML).join("");
+ $("pnOgl").innerHTML=OGL.length?OGL.map(oglHTML).join(""):`<p class="note">Brak ogłoszeń.</p>`}
+async function oglRead(id){try{OGL=await api("przeczytaj",ses.token,id,cur||"");oglDraw()}catch(e){}}
+
+/* ========== MÓJ PANEL ========== */
+async function pnLoad(){$("pnMsg").textContent="Wczytuję…";try{const d=await api("mojPanel",ses.token);OGL=d.ogloszenia;oglDraw();
+ const ic=v=>v===null?`<span class="chip">–</span>`:v?`<span class="chip ok">✓ zgadza się</span>`:`<span class="chip bad">✗ nie zgadza się</span>`;
+ $("pnZm").innerHTML=d.zmiany.length?d.zmiany.map(z=>`<li><div><b>${esc(dlugo(z.data))}</b><span class="note">${esc(z.salon)}</span></div><div class="note">Otwarcie ${ic(z.otwarcie)} · Zamknięcie ${ic(z.zamkniecie)}</div></li>`).join(""):`<li class="empty">Nie masz jeszcze zapisanych zmian.</li>`;
+ $("mdBadge").textContent=d.dokumenty;$("mdBadge").hidden=!d.dokumenty;$("pnMsg").textContent=""}catch(e){$("pnMsg").textContent=e.message}}
+
+/* ========== CO ZROBIŁAM DODATKOWO ========== */
+async function ddLoad(){const pn=!!ses?.panel;$("ddSalBox").hidden=!pn;$("ddMsg").textContent="";
+ if(pn){const last=ses.salon||ls.get("bs_salon")||"";$("ddSalon").innerHTML=`<option value="">Wybierz salon</option>`+opts(SN(),SN().includes(last)?last:"")}
+ try{await apiC("dodatkowe",[],ddDraw)}catch(e){$("ddMsg").textContent=e.message}}
+const smTxt=r=>r.zdjecia||r.filmiki?` · ${r.zdjecia?r.zdjecia+" zdj.":""}${r.zdjecia&&r.filmiki?", ":""}${r.filmiki?r.filmiki+" film.":""}`:"";
+function ddDraw(l){$("ddList").innerHTML=l.length?l.map(r=>`<li><div><b>${esc(r.opis)}${esc(smTxt(r))}</b><span class="note">${esc(r.data.split("-").reverse().join("."))} · ${esc(r.salon)}</span></div>${r.data===B.dzis?`<button type="button" class="ghost" data-ddel="${esc(r.id)}">Usuń</button>`:""}</li>`).join(""):`<li class="empty">Nic jeszcze nie wpisałaś.</li>`}
+async function ddAdd(){const m=$("ddMsg");m.textContent="Zapisuję…";try{ddDraw(await api("dodajDodatkowe",ses.token,ses.panel?$("ddSalon").value:cur,$("ddOpis").value,$("ddZdj").value,$("ddFilm").value));$("ddOpis").value="";$("ddZdj").value="";$("ddFilm").value="";m.textContent="Zapisane."}catch(e){m.textContent=e.message}}
+async function ddDel(id){try{ddDraw(await api("usunDodatkowe",ses.token,id))}catch(e){$("ddMsg").textContent=e.message}}
+
+/* ========== BIURO ========== */
+let bEdit=null,BIO=[];
+async function biuroLoad(){const wl=wlasc();$("powSec").hidden=!wl;$("bioSec").hidden=!wl;
+ $("oSalon").innerHTML=`<option value="">Wszystkie salony</option>`+opts(SN(),"");
+ const run=async(fn,draw)=>{try{draw(await api(fn,ses.token))}catch(e){}};
+ lukiLoad();await Promise.all([run("roznice",rozDraw),run("ogloszeniaBiuro",oDraw),run("dodatkoweBiuro",ddbDraw),run("logowania",drawLog)].concat(wl?[run("powiadomienia",powDraw),run("biuro",bioDraw)]:[]))}
+let ROZ=null;
+const rzDm=d=>d?d.slice(8)+"."+d.slice(5,7):"–";
+function rozItem(x,act){const kor=x.rodzaj==="korekta",c=x.roznica<0?"neg":x.roznica>0?"pos":"";
+ const tyt=kor?`Dopisana sprzedaż: ${esc(x.dane?.nazwa||"")} <span class="kw">${esc(zl(x.roznica))}</span> ${x.dane?.platnosc==="Karta"?"kartą":"gotówką ("+esc(x.kasa)+")"}`
+  :`${esc(cap(x.kasa))}: różnica <span class="kw ${c}">${esc(sz(x.roznica))}</span>`;
+ const sub=kor?`${esc(x.salon)} · zmiana ${rzDm(x.dotyczy)} (${esc(x.ktoZmiana||"–")}) · dopisała ${esc(x.zglosila)} ${rzDm(x.data)} · powód: ${esc(x.przyczyna)}`
+  :`${esc(x.salon)} · ${x.rodzaj==="otwarcie"?`przekazanie zmiany ${rzDm(x.dotyczy)} (${esc(x.ktoZmiana||"–")}) → ${rzDm(x.data)} (${esc(x.zglosila)})`:`zamknięcie ${rzDm(x.data)} (${esc(x.zglosila)})`} · powinno być ${x.powinno==null?"–":esc(zl(x.powinno))}, policzone ${x.policzone==null?"–":esc(zl(x.policzone))}${x.przyczyna?" · przyczyna: "+esc(x.przyczyna):""}`;
+ const acts=!act?(x.status!=="otwarta"&&!kor?`<button type="button" class="ghost" data-rz="otwarta" data-id="${esc(x.id)}">Otwórz ponownie</button>`:"")
+  :kor?`<button type="button" class="ghost" data-rz="zatwierdzona" data-id="${esc(x.id)}">Zatwierdź</button><button type="button" class="ghost" data-rz="odrzucona" data-id="${esc(x.id)}">Odrzuć</button>`
+  :`<button type="button" class="ghost" data-rz="wyjaśniona" data-id="${esc(x.id)}">Znalezione / wyjaśnione</button><select data-rzi="${esc(x.id)}" aria-label="Przypisz do"><option value="">Przypisz do…</option>${opts(ROZ.imiona,x.ktoZmiana)}</select><button type="button" class="ghost" data-rz="przypisana" data-id="${esc(x.id)}">Przypisz</button><button type="button" class="ghost" data-rz="strata" data-id="${esc(x.id)}">Strata</button>`;
+ return `<li><div><b>${tyt}</b><span class="note">${sub}</span>${act?"":`<span class="note"><b>${esc(x.status)}${x.przypisano?" → "+esc(x.przypisano):""}</b> · ${esc(x.rozstrzygnal)} ${esc(x.kiedy)}</span>`}<div class="hist">${esc(x.historia||"")}</div>${act?`<input data-rzu="${esc(x.id)}" placeholder="Uwagi (opcjonalnie)" style="margin-top:6px">`:""}<div class="acts">${acts}</div></div></li>`}
+function rozDraw(d){ROZ=d;const n=d.otwarte.length;$("rozCnt").textContent=n;$("rozCnt").hidden=!n;
+ $("rozList").innerHTML=n?d.otwarte.map(x=>rozItem(x,true)).join(""):`<li class="empty">Nic do wyjaśnienia. Wszystkie kasy się zgadzają.</li>`;
+ $("rozHist").innerHTML=d.zamkniete.length?d.zamkniete.map(x=>rozItem(x,false)).join(""):`<li class="empty">Jeszcze nic nie rozstrzygnięto.</li>`}
+$("rozHistBtn").addEventListener("click",()=>{const h=$("rozHist");h.hidden=!h.hidden;$("rozHistBtn").textContent=h.hidden?"Pokaż rozstrzygnięte":"Ukryj rozstrzygnięte"});
+$("rozSec").addEventListener("click",async e=>{const b=e.target.closest("[data-rz]");if(!b)return;const id=b.dataset.id,st=b.dataset.rz,m=$("rozMsg");
+ const o={status:st,uwagi:document.querySelector(`[data-rzu="${CSS.escape(id)}"]`)?.value||""};
+ if(st==="przypisana"){o.imie=document.querySelector(`[data-rzi="${CSS.escape(id)}"]`)?.value||"";if(!o.imie){m.textContent="Wybierz osobę z listy „Przypisz do…”.";return}}
+ m.textContent="Zapisuję…";b.disabled=true;try{rozDraw(await api("rozstrzygnijRoznice",ses.token,id,o));m.textContent="Zapisane."}catch(err){m.textContent=err.message;b.disabled=false}});
+function oDraw(l){$("oList").innerHTML=l.length?l.map(o=>`<li><div><b style="white-space:pre-wrap">${esc(o.tresc)}</b><span class="note">${esc(o.dodano)} · ${esc(o.autor)} · ${esc(o.salon||"wszystkie salony")}${o.wazneDo?" · ważne do "+esc(o.wazneDo.split("-").reverse().join(".")):""}</span><span class="note">Przeczytały: ${o.przeczytaly.length?esc(o.przeczytaly.join(", ")):"jeszcze nikt"}</span></div><button type="button" class="ghost" data-odel="${esc(o.id)}">Usuń</button></li>`).join(""):`<li class="empty">Brak ogłoszeń.</li>`}
+async function oAdd(){const m=$("oMsg");m.textContent="Publikuję…";try{oDraw(await api("dodajOgloszenie",ses.token,{tresc:$("oTresc").value,salon:$("oSalon").value,wazneDo:$("oDo").value}));$("oTresc").value="";$("oDo").value="";m.textContent="Opublikowane."}catch(e){m.textContent=e.message}}
+async function oDel(id){try{oDraw(await api("usunOgloszenie",ses.token,id))}catch(e){$("oMsg").textContent=e.message}}
+function ddbDraw(l){$("ddBiuro").innerHTML=l.length?l.map(r=>`<li style="grid-template-columns:auto minmax(0,1fr)"><span class="note num">${esc(r.data.slice(5).split("-").reverse().join("."))}</span><span><b>${esc(r.imie)}</b> <span class="note">${esc(r.salon)}</span><br>${esc(r.opis)}${esc(smTxt(r))}</span></li>`).join(""):`<li class="note" style="display:block">Jeszcze nic.</li>`}
+function powDraw(l){const n=l.filter(r=>r.nowe).length;$("powBadge").textContent=n;$("powBadge").hidden=!n;
+ $("powList").innerHTML=l.length?l.map(r=>`<li style="grid-template-columns:auto minmax(0,1fr)"><span class="note num">${esc(r.kiedy.slice(5,16))}</span><span>${r.nowe?"<b>"+esc(r.tresc)+"</b>":esc(r.tresc)}</span></li>`).join(""):`<li class="note" style="display:block">Brak powiadomień.</li>`}
+async function powBadgeLoad(){try{const l=await api("powiadomienia",ses.token);const n=l.filter(r=>r.nowe).length;$("powBadge").textContent=n;$("powBadge").hidden=!n;if(view==="biuro")powDraw(l)}catch(e){}}
+async function powRead(){try{powDraw(await api("przeczytajPowiadomienia",ses.token))}catch(e){}}
+function bioDraw(l){BIO=l;B.biuro=l.map(p=>({imie:p.imie,rola:p.rola}));
+ $("bioList").innerHTML=l.map((p,i)=>`<li style="grid-template-columns:minmax(0,1fr) auto 44px"><span><b>${esc(p.imie)}</b><br><span class="note">${esc(p.rola)}${p.tel?" · "+esc(p.tel):""}${p.email?" · "+esc(p.email):""}</span></span><span class="note"><button type="button" class="ghost" style="min-height:30px;padding:2px 10px" data-bed="${i}">Edytuj</button></span><button type="button" class="x" data-bdel="${esc(p.imie)}" aria-label="Usuń ${esc(p.imie)}">×</button></li>`).join("")}
+function bioForm(p){bEdit=p?p.imie:null;$("bImie").value=p?p.imie:"";$("bRola").value=p?p.rola:"menager";$("bPin").value="";$("bPin").placeholder=p?"bez zmiany":"6 do 12 cyfr";$("bTel").value=p?.tel||"";$("bMail").value=p?.email||"";$("bAdd").textContent=p?"Zapisz zmiany":"+ Dodaj profil";$("bCancel").hidden=!p}
+async function bAdd(){const m=$("bMsg");m.textContent="Zapisuję…";try{bioDraw(await api("zapiszBiuro",ses.token,{imie:$("bImie").value,rola:$("bRola").value,pin:$("bPin").value,tel:$("bTel").value,email:$("bMail").value,stare:bEdit}));bioForm(null);m.textContent="Zapisano."}catch(e){m.textContent=e.message}}
+async function bDel(n){try{bioDraw(await api("usunBiuro",ses.token,n))}catch(e){$("bMsg").textContent=e.message}}
+
+/* ========== MOJE DOKUMENTY (pracownica) ========== */
+let MD=[],mdOpen=null;
+function b64url(f){const bin=atob(f.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return URL.createObjectURL(new Blob([u],{type:f.mime}))}
+/* PDF rysujemy przez pdf.js (telefony z Androidem nie pokazują PDF w ramce); gdy się nie wczyta, zostaje zwykła ramka */
+const PDFJS="https:\/\/cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";let pdfLib=null;
+function loadPdf(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);if(pdfLib)return pdfLib;
+ pdfLib=new Promise((res,rej)=>{const s=document.createElement("script");s.src=PDFJS+"pdf.min.js";s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+"pdf.worker.min.js";res(window.pdfjsLib)};s.onerror=()=>{pdfLib=null;rej(new Error("pdf.js"))};document.head.appendChild(s)});return pdfLib}
+async function drawPdf(f,box,url){try{const lib=await loadPdf(),bin=atob(f.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  const doc=await lib.getDocument({data:u}).promise;box.innerHTML=`<div class="pages"></div>`;const wrap=box.firstChild,w=Math.max(280,box.clientWidth-16);
+  for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n),v0=pg.getViewport({scale:1}),sc=w/v0.width,v=pg.getViewport({scale:sc*2}),c=document.createElement("canvas");
+   c.width=v.width;c.height=v.height;c.style.width=w+"px";c.setAttribute("aria-label","Strona "+n+" z "+doc.numPages);wrap.appendChild(c);await pg.render({canvasContext:c.getContext("2d"),viewport:v}).promise}}
+ catch(e){box.innerHTML=`<iframe src="${url}" title="${esc(f.name)}"></iframe>`}}
+function preview(f,box,dl){const url=b64url(f);dl.href=url;dl.download=f.name;dl.hidden=false;
+ if(f.mime==="application/pdf"){box.innerHTML=`<p class="note">Wczytuję strony…</p>`;return drawPdf(f,box,url)}
+ box.innerHTML=f.mime.startsWith("image/")?`<img src="${url}" alt="${esc(f.name)}">`:`<p class="note">Tego pliku nie da się tu pokazać. Pobierz go.</p>`}
+async function mdLoad(){if(!ses||ses.szef)return;$("mdMsg").textContent=MD.length?"":"Wczytuję…";
+ try{await apiC("mojeDok",[],d=>{MD=d;$("mdMsg").textContent="";mdList()})}catch(e){$("mdMsg").textContent=e.message}}
+function mdChip(d){return d.podpisano?`<span class="chip ok">podpisany ${esc(d.podpisano.slice(0,16))}</span>`:d.podpis?`<span class="chip fix">do podpisu</span>`:`<span class="chip">do przeczytania</span>`}
+function mdList(){const n=MD.filter(d=>d.podpis&&!d.podpisano).length;$("mdBadge").textContent=n;$("mdBadge").hidden=!n;
+ $("mdList").innerHTML=MD.length?MD.map(d=>`<li><div><b>${esc(d.tytul)}</b><span class="note">od ${esc(d.dodano.slice(0,10))}${d.opis?" · "+esc(d.opis):""}</span></div>${mdChip(d)}<button type="button" class="ghost" data-mdo="${esc(d.id)}">Otwórz</button></li>`).join(""):`<li class="empty">Nie masz jeszcze żadnych dokumentów.</li>`}
+async function mdShow(id){const d=MD.find(x=>x.id===id);if(!d)return;mdOpen=d;$("mdView").hidden=false;$("mdTitle").textContent=d.tytul;$("mdDl").hidden=true;
+ $("mdPrev").innerHTML=`<p class="note">Wczytuję dokument…</p>`;$("mdSign").hidden=!(d.podpis&&!d.podpisano);$("mdAgree").checked=false;$("mdSMsg").textContent="";
+ $("mdDone").innerHTML=d.podpisano?`<div class="verdict v-ok">✓ Podpisano ${esc(d.podpisano)}</div>`:"";padClear();$("mdView").scrollIntoView({behavior:"smooth",block:"start"});
+ try{preview(await api("dokPlik",ses.token,id),$("mdPrev"),$("mdDl"))}catch(e){$("mdPrev").innerHTML=`<p class="msg">${esc(e.message)}</p>`}}
+const pad=$("pad"),pc=pad.getContext("2d");let drawing=false,inked=0;
+function padClear(){const r=pad.getBoundingClientRect();pad.width=Math.max(1,r.width*2);pad.height=Math.max(1,r.height*2);
+ pc.setTransform(2,0,0,2,0,0);pc.fillStyle="#fff";pc.fillRect(0,0,pad.width,pad.height);pc.lineWidth=2.6;pc.lineCap="round";pc.lineJoin="round";pc.strokeStyle="#101828";inked=0}
+const pt=e=>{const r=pad.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+pad.addEventListener("pointerdown",e=>{if(!inked&&pad.width<10)padClear();drawing=true;try{pad.setPointerCapture(e.pointerId)}catch(_){}const [x,y]=pt(e);pc.beginPath();pc.moveTo(x,y);pc.lineTo(x+.1,y+.1);pc.stroke();e.preventDefault()});
+pad.addEventListener("pointermove",e=>{if(!drawing)return;const [x,y]=pt(e);pc.lineTo(x,y);pc.stroke();inked++;e.preventDefault()});
+["pointerup","pointercancel","pointerleave"].forEach(t=>pad.addEventListener(t,()=>drawing=false));
+async function mdSign(){const m=$("mdSMsg");
+ if(!$("mdAgree").checked){m.textContent="Zaznacz, że zapoznałaś się z dokumentem.";return}
+ if(inked<12){m.textContent="Podpisz się palcem lub myszką w ramce.";return}
+ m.textContent="Zapisuję podpis…";setBusy(true,$("mdSignBtn"));
+ try{MD=await api("dokPodpisz",ses.token,mdOpen.id,pad.toDataURL("image/png"));mdList();mdOpen=MD.find(x=>x.id===mdOpen.id)||mdOpen;$("mdSign").hidden=true;m.textContent="";
+  $("mdDone").innerHTML=`<div class="verdict v-ok">✓ Podpisano ${esc(mdOpen.podpisano||"")}<small>Szef widzi Twój podpis z datą i godziną.</small></div>`}
+ catch(e){m.textContent=e.message}finally{setBusy(false,$("mdSignBtn"))}}
+
+/* ========== DOKUMENTY PRACOWNIC (szef) ========== */
+let PD=[];
+function pdRecips(){const list=B.pracownice,seen={};
+ $("pdDla").innerHTML=list.length?list.filter(p=>!seen[p.imie]&&(seen[p.imie]=1)).map(p=>`<label class="chk"><input type="checkbox" value="${esc(p.imie)}"> ${esc(p.imie)} <span class="note">${esc(p.salon||"wszystkie salony")}</span></label>`).join(""):`<p class="note">Najpierw dodaj pracownice w zakładce Pracownice.</p>`}
+async function pdLoad(){pdRecips();$("pdMsg2").textContent="Wczytuję…";try{PD=await api("dokSzef",ses.token);pdDraw();$("pdMsg2").textContent=""}catch(e){$("pdMsg2").textContent=e.message}}
+function pdDraw(){$("pdTab").innerHTML=PD.length?`<thead><tr><th>Dokument</th><th class="l">Pracownica</th><th class="l">Wysłano</th><th class="l">Otwarto</th><th class="l">Podpis</th><th></th></tr></thead><tbody>${PD.map(d=>`<tr><td class="l"><b>${esc(d.tytul)}</b></td><td class="l">${esc(d.imie)}</td><td class="l">${esc(d.dodano.slice(0,16))}</td><td class="l">${d.otwarto?esc(d.otwarto.slice(0,16)):`<span class="note">jeszcze nie</span>`}</td><td class="l">${d.podpisano?`<button type="button" class="linkbtn" data-pds="${esc(d.id)}">✓ ${esc(d.podpisano.slice(0,16))}</button>`:d.podpis?`<span class="chip fix">czeka na podpis</span>`:`<span class="chip">bez podpisu</span>`}</td><td><button type="button" class="del" data-pdu="${esc(d.id)}">Usuń</button></td></tr>`).join("")}</tbody>`:`<tbody><tr><td class="note">Nic jeszcze nie wysłano.</td></tr></tbody>`}
+const czytaj=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]||"");r.onerror=()=>rej(new Error("Nie udało się wczytać pliku."));r.readAsDataURL(f)});
+async function pdSend(){const m=$("pdMsg"),f=$("pdFile").files[0],tyt=$("pdTyt").value.trim(),dla=[...document.querySelectorAll("#pdDla input:checked")].map(i=>i.value);
+ if(!tyt){m.textContent="Wpisz tytuł.";return}if(!f){m.textContent="Wybierz plik.";return}if(f.size>10*1024*1024){m.textContent="Plik jest za duży (najwięcej 10 MB).";return}if(!dla.length){m.textContent="Zaznacz, dla kogo jest dokument.";return}
+ m.textContent="Wysyłam…";setBusy(true,$("pdSend"));
+ try{PD=await api("dokDodaj",ses.token,{tytul:tyt,opis:$("pdOpis").value.trim(),dla:dla,podpis:$("pdPodpis").checked,plik:{name:f.name,mime:f.type||"application/pdf",b64:await czytaj(f)}});
+  pdDraw();m.textContent=`Wysłano „${tyt}” do: ${dla.join(", ")}.`;$("pdTyt").value="";$("pdOpis").value="";$("pdFile").value="";document.querySelectorAll("#pdDla input").forEach(i=>i.checked=false)}
+ catch(e){m.textContent=e.message}finally{setBusy(false,$("pdSend"))}}
+async function pdSig(id){const b=$("pdSig");b.hidden=false;b.innerHTML=`<p class="note">Wczytuję podpis…</p>`;
+ try{const s=await api("dokPodpis",ses.token,id);b.innerHTML=`<div class="dh"><b>${esc(s.imie)}: ${esc(s.tytul)}</b><button type="button" class="linkbtn" id="pdSigX">Zamknij</button></div><img src="${s.png}" alt="Podpis ${esc(s.imie)}"><p class="note">Podpisano ${esc(s.podpisano)}. Skrót SHA-256 podpisanego pliku: <span style="word-break:break-all">${esc(s.sha)}</span></p>`}
+ catch(e){b.innerHTML=`<p class="msg">${esc(e.message)}</p>`}}
+async function pdDel(id){try{PD=await api("dokUsun",ses.token,id);pdDraw()}catch(e){$("pdMsg2").textContent=e.message}}
+
+/* ---------- zdarzenia ---------- */
+const arm=(b,txt,fn)=>{if(b.dataset.armed){fn()}else{b.dataset.armed=1;const o=b.textContent;b.textContent=txt;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=o}},4000)}};
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!B)return;
+ if(b.dataset.v&&b.closest("#nav")){show(b.dataset.v)}
+ else if(b.dataset.s!==undefined&&(b.closest("#tiles")||b.id==="lastBtn"))openSalon(+b.dataset.s);
+ else if(b.dataset.ps!==undefined){cur=B.salony[+b.dataset.ps].n;mod="kd";enterSalon()}
+ else if(b.dataset.name!==undefined)pickName(b.dataset.name);
+ else if(b.dataset.m&&b.closest("#mods")){flush();mod=b.dataset.m;renderSalon()}
+ else if(b.id==="loginBtn")login();
+ else if(b.id==="toPanel")openPanelLogin();
+ else if(b.dataset.bname!==undefined)pickB(b.dataset.bname);
+ else if(b.dataset.oread)oglRead(b.dataset.oread);
+ else if(b.id==="ddAdd")ddAdd();
+ else if(b.dataset.ddel)arm(b,"Na pewno?",()=>ddDel(b.dataset.ddel));
+ else if(b.id==="oAdd")oAdd();
+ else if(b.dataset.odel)arm(b,"Na pewno?",()=>oDel(b.dataset.odel));
+ else if(b.id==="powRead")powRead();
+ else if(b.id==="bAdd")bAdd();
+ else if(b.id==="bCancel")bioForm(null);
+ else if(b.dataset.bed!==undefined)bioForm(BIO[+b.dataset.bed]);
+ else if(b.dataset.bdel!==undefined)arm(b,"?",()=>bDel(b.dataset.bdel));
+ else if(b.dataset.ped!==undefined)staffForm(STAFF.find(p=>p.imie===b.dataset.ped&&p.salon===b.dataset.dels));
+ else if(b.id==="aCancel")staffForm(null);
+ else if(b.id==="szefBtn")loginSzef();
+ else if(b.id==="toSzef"){$("sMsg").textContent="";show("szef");$("sPin").focus()}
+ else if(b.id==="backHome"||b.id==="szefBack")show("home");
+ else if(b.id==="sBack"){cur=null;zapiszSesje();show("prz")}
+ else if(b.id==="logout")wyloguj();
+ else if(b.id==="aAdd")addStaff();
+ else if(b.dataset.mdo)mdShow(b.dataset.mdo);
+ else if(b.id==="padClr")padClear();
+ else if(b.id==="mdSignBtn")mdSign();
+ else if(b.id==="pdSend")pdSend();
+ else if(b.id==="pdAll"){const all=document.querySelectorAll("#pdDla input"),on=[...all].some(i=>!i.checked);all.forEach(i=>i.checked=on)}
+ else if(b.dataset.pds)pdSig(b.dataset.pds);
+ else if(b.id==="pdSigX")$("pdSig").hidden=true;
+ else if(b.dataset.pdu)arm(b,"Na pewno?",()=>pdDel(b.dataset.pdu));
+ else if(b.dataset.unblk!==undefined&&b.closest("#pList"))unblock(b.dataset.unblk,b.dataset.dels);
+ else if(b.dataset.delp!==undefined&&b.closest("#pList")){if(b.dataset.armed)delStaff(b.dataset.delp,b.dataset.dels);else{b.dataset.armed=1;b.textContent="?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="×"}},4000)}}});
+$("lPin").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();login()}});
+$("sPin").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();loginSzef()}});
+
+
+/* ========== ETAP 2: zadania na dziś, grafik, dyspozycyjność, usterki, karta pracy ========== */
+const AWK=["Elektryka","Lampy","Łóżko","Klimatyzacja","Kasa/Terminal","Budynek","Automat","Inne"],AWP=["Niski","Średni","Wysoki","Krytyczny"],AWS=["Zgłoszony","W trakcie","Wstrzymany","Rozwiązany"],DYS=["Dostępna","Niedostępna","Urlop"];
+const MIESN=["styczeń","luty","marzec","kwiecień","maj","czerwiec","lipiec","sierpień","wrzesień","październik","listopad","grudzień"];
+const mies=m=>MIESN[+m.slice(5,7)-1]+" "+m.slice(0,4);
+const dniM=m=>{const n=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();return Array.from({length:n},(_,i)=>m+"-"+String(i+1).padStart(2,"0"))};
+const dzT=d=>DT[new Date(d+"T12:00:00").getDay()];
+const kr=d=>d.slice(8,10)+"."+d.slice(5,7);
+const calHd=c=>`<div class="calhd${c?" c7":""}">${["pn","wt","śr","czw","pt","so","nd"].map(x=>`<span>${x}</span>`).join("")}</div>`;
+const calOff=m=>(new Date(m+"-01T12:00:00").getDay()+6)%7+1;
+const nextM=m=>{const d=new Date(+m.slice(0,4),+m.slice(5,7),1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
+const linie=t=>esc(t).split("\n").join("<br>");
+const awChip=s=>`<span class="chip ${s==="Rozwiązany"?"ok":s==="W trakcie"?"open":s==="Wstrzymany"?"fix":"bad"}">${esc(s)}</span>`;
+
+/* --- zadania na dziś --- */
+let ZD=null;
+async function zdLoad(){$("zdMsg").textContent="Wczytuję…";try{await apiC("zadaniaDzis",[cur,""],d=>{ZD=d;zdDraw();$("zdMsg").textContent=""})}catch(e){$("zdMsg").textContent=e.message}}
+function zdItem(z,dis){const w=z.zrobione;return `<li><label class="chk"><input type="checkbox" data-zd="${z.nr}"${w?" checked":""}${dis?" disabled":""}><span><b>${z.nr}.</b> ${linie(z.tresc)}</span></label>${w?`<span class="note">${esc(w.imie)} · ${w.data!==ZD.data?esc(kr(w.data))+" ":""}${esc(w.kiedy)}</span>`:""}</li>`}
+function zdDraw(){const d=ZD,o=!!ses.szef,dz=d.zadania.filter(z=>z.grupa==="dzień"),wy=d.zadania.filter(z=>z.grupa==="tydzień – wybierz jedno"),ty=d.zadania.filter(z=>z.grupa==="tydzień"),kl=d.zadania.filter(z=>z.grupa==="po kliencie");
+ const info=[];info.push(d.grafik.length?"W grafiku dziś: "+d.grafik.map(g=>`<b>${esc(g.imie)}</b> ${esc(g.od)}–${esc(g.do)}`).join(", "):"Na dziś nie ma nikogo w grafiku.");
+ if(d.karta==="nowa")info.push(`<span class="chip bad">Karta dzienna nieotwarta</span> Zacznij od policzenia kas w „Karcie dziennej”.`);else if(d.karta!=="zamknieta")info.push(`<span class="chip open">Karta dzienna otwarta</span> Pamiętaj o zamknięciu na koniec zmiany.`);else info.push(`<span class="chip ok">Karta dzienna zamknięta</span>`);
+ if(d.sprzedaz)info.push(`<span class="chip fix">Za mało kosmetyków</span> W tym miesiącu kosmetyk kupiło ${esc(String(d.sprzedaz.procKosm).replace(".",","))}% Twoich klientów, a cel to ${d.sprzedaz.prog}%. Proponuj kosmetyki każdemu klientowi.`);
+ $("zdInfo").innerHTML=info.map(x=>`<p style="margin:0 0 8px">${x}</p>`).join("");
+ $("zdIle").textContent=`(${dz.filter(z=>z.zrobione).length} z ${dz.length})`;
+ $("zdDzien").innerHTML=dz.map(z=>zdItem(z,o)).join("");
+ const wybr=d.wybraneTyg;$("zdTygHint").hidden=!wy.length;
+ $("zdTyg").innerHTML=wy.map(z=>zdItem(z,o||(wybr&&!z.zrobione))).join("")+ty.map(z=>zdItem(z,o)).join("");
+ $("zdKl").innerHTML=kl.map(z=>linie(z.tresc)).join("<br>")}
+$("m-gc").addEventListener("change",async e=>{const c=e.target.closest("[data-zd]");if(!c)return;c.disabled=true;
+ try{ZD=await api("odhaczZadanie",ses.token,cur,+c.dataset.zd,!c.checked);zdDraw()}catch(x){$("zdMsg").textContent=x.message;c.checked=!c.checked;c.disabled=false}});
+
+/* --- grafik pracownicy + dyspozycyjność --- */
+let DY=null;
+const MSK=["sty","lut","mar","kwi","maj","cze","lip","sie","wrz","paź","lis","gru"];let ROK={};
+/* pasek miesięcy (Filip 2026-12-09): 13 kafelków – od ostatniego grudnia do grudnia następnego roku (teraz grudzień 2026 + cały 2027); strzałki przesuwają o rok */
+const mAdd=(m,n)=>{const d=new Date(+m.slice(0,4),+m.slice(5,7)-1+n,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
+const mDiff=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5,7)-+a.slice(5,7));
+const mStart=v=>{const t=B.dzis.slice(0,7),s0=t.slice(5)==="12"?t:(+t.slice(0,4)-1)+"-12",d=mDiff(s0,v),k=d>0&&d%12===0?d/12-1:Math.floor(d/12);return mAdd(s0,12*k)};
+function mbar(id,info){const inp=$(id);if(inp.closest(".g"))inp.parentElement.hidden=true;else inp.style.display="none";
+ let b=$(id+"Bar");if(!b){b=document.createElement("div");b.id=id+"Bar";b.className="mbar";b.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;const v=$(id).value||B.dzis.slice(0,7);
+  $(id).value=t.dataset.y?mAdd(v,12*t.dataset.y):t.dataset.m;$(id).dispatchEvent(new Event("change"))})}
+ (inp.closest(".g,.dh")||inp).after(b);const v=inp.value||B.dzis.slice(0,7),st=mStart(v),ms=Array.from({length:13},(_,i)=>mAdd(st,i));
+ b.innerHTML=`<div class="yr"><button type="button" class="mb" data-y="-1" aria-label="Rok wcześniej">‹</button><span>${MSK[+st.slice(5)-1]} ${st.slice(0,4)} – ${MSK[+ms[12].slice(5)-1]} ${ms[12].slice(0,4)}</span><button type="button" class="mb" data-y="1" aria-label="Rok później">›</button></div><div class="ms">${ms.map((m,i)=>{const x=info&&info(m);
+  return `<button type="button" class="mb${m===B.dzis.slice(0,7)?" now":""}" data-m="${m}" aria-pressed="${m===v}" aria-label="${esc(mies(m))}">${MSK[+m.slice(5)-1]}${i===0||m.slice(5)==="01"?" "+m.slice(2,4):""}${x?`<small>${x}</small>`:""}</button>`}).join("")}</div>`}
+async function mbarRok(id,f){const st=mStart($(id).value||B.dzis.slice(0,7));mbar(id,ROK[st]?m=>f(ROK[st].mies[m]):null);if(ROK[st]||!ses?.panel)return;
+ try{ROK[st]=await api("rokPracy",ses.token,st);if(mStart($(id).value||B.dzis.slice(0,7))===st)mbar(id,m=>f(ROK[st].mies[m]))}catch(e){}}
+const gpInfo=x=>x&&x.zmiany?`${x.zmiany} zm · ${String(x.godziny).replace(".",",")} h`:"",dyInfo=x=>x&&x.dysp?"✓ wpisana":"";
+async function gpLoad(){const m=$("gpMies").value||B.dzis.slice(0,7);$("gpMies").value=m;if(!$("dyMies").value)$("dyMies").value=nextM(B.dzis.slice(0,7));
+ const ed=grEdW();$("gpEdH").hidden=!ed;$("gpListSec").hidden=ed;
+ if(ed){$("gpEdH").appendChild($("gpMies"));mbar("gpMies");$("gpEd").appendChild($("gr-pr"));$("gr-pr").hidden=false;$("gzMsg").textContent="Wczytuję…";
+  try{await apiC("grafik",[cur,m],d=>{GR=d;grDraw();$("gzMsg").textContent=""})}catch(e){$("gzMsg").textContent=e.message}
+  return}
+ $("gpTyt").after($("gpMies"));if(ses.panel)mbarRok("gpMies",gpInfo);else mbar("gpMies");$("grTabs").after($("gr-pr"));
+ $("gpTyt").textContent=ses.panel?"Grafik pracy":"Grafik salonu";$("gpMsg").textContent="Wczytuję…";
+ try{const g=await api("grafik",ses.token,ses.panel?"":cur,m);const by={};g.zmiany.forEach(z=>(by[z.data]=by[z.data]||[]).push(z));
+  const dni=Object.keys(by).sort();
+  if(ses.panel){const sal=[...new Set(g.zmiany.map(z=>z.salon))].sort();
+   $("gpList").innerHTML=sal.length?sal.map(sn=>{const zs=g.zmiany.filter(z=>z.salon===sn),b2={};zs.forEach(z=>(b2[z.data]=b2[z.data]||[]).push(z));
+    const h=zs.filter(z=>z.imie===ses.imie).reduce((t,z)=>t+z.godziny,0);
+    return `<li style="display:block;border-top:2px solid var(--blue);padding:12px 0"><div class="dh" style="margin-bottom:8px"><b>${esc(sn)}</b><span class="note">Twoje godziny: ${String(Math.round(h*100)/100).replace(".",",")}</span></div>${calHd(1)}<ul class="calg c7">${dniM(m).map(d=>{const z=b2[d]||[],moj=z.some(x=>x.imie===ses.imie),nd=new Date(d+"T12:00:00").getDay()===0;
+     return `<li class="${moj?"mine":z.length?"":"free"}${nd?" sun":""}${d===B.dzis?" today":""}"${d.slice(8)==="01"?` style="--o:${calOff(m)}"`:""}><div class="dn"><b>${+d.slice(8)} <span class="note">${dzT(d)}</span></b></div>${z.map(x=>`<span class="sh">${x.imie===ses.imie?"<b>"+esc(x.imie)+"</b>":esc(x.imie)} <i>${esc(x.od)}–${esc(x.do)}</i></span>`).join("")}</li>`}).join("")}</ul></li>`}).join(""):`<li class="empty">W ${esc(mies(m))} nie jesteś jeszcze wpisana w żaden grafik.</li>`;
+   const moje=g.zmiany.filter(z=>z.imie===ses.imie).reduce((t,z)=>t+z.godziny,0);$("gpMsg").textContent=sal.length?`Twoje godziny w tym miesiącu razem: ${String(Math.round(moje*100)/100).replace(".",",")}`:"";return}
+  $("gpList").innerHTML=dni.length?dni.map(d=>`<li class="${d===B.dzis?"today":""}"><div><b>${esc(dlugo(d))}</b><span class="note">${by[d].map(z=>esc(z.imie)+" "+esc(z.od)+"–"+esc(z.do)+(ses.panel?" · "+esc(z.salon):"")).join(" · ")}</span></div></li>`).join(""):`<li class="empty">Grafik na ${esc(mies(m))} nie jest jeszcze ułożony.</li>`;
+  const moje=g.zmiany.filter(z=>z.imie===ses.imie).reduce((t,z)=>t+z.godziny,0);$("gpMsg").textContent=g.zmiany.length?`Twoje godziny w tym ${ses.panel?"miesiącu":"salonie"}: ${String(Math.round(moje*100)/100).replace(".",",")}`:""}
+ catch(e){$("gpMsg").textContent=e.message}}
+async function dyLoad(){if(!ses?.panel)return;mbarRok("dyMies",dyInfo);$("dyMsg").textContent="";try{DY=await api("dyspozycyjnosc",ses.token,$("dyMies").value,"");dyDraw()}catch(e){$("dyMsg").textContent=e.message}}
+function dyDraw(){const m=$("dyMies").value;$("dyMin").value=DY.min||"";$("dyMax").value=DY.max||"";const zs=DY.zastepstwa||[];
+ $("dyStaly").textContent=(DY.staly?"Twoje stałe studio: "+DY.staly+". ":"")+"Zaznacz inne studia, do których możesz jechać na zastępstwo.";
+ $("dyZast").innerHTML=SN().filter(n=>n!==DY.staly).map(n=>`<label class="chk" style="display:inline-flex;align-items:center;gap:6px;margin:0 12px 6px 0;font-weight:400"><input type="checkbox" data-zs="${esc(n)}"${zs.includes(n)?" checked":""}> ${esc(n)}</label>`).join("");const def=cur||"";
+ $("dyTabH").innerHTML=calHd();$("dyTab").innerHTML=dniM(m).map(d=>{const x=DY.dni[d]||{},nd=new Date(d+"T12:00:00").getDay()===0;
+  return `<li class="${nd?"sun":""}${x.st==="Dostępna"?" mine":""}"${d.slice(8)==="01"?` style="--o:${calOff(m)}"`:""}><div class="dn"><b>${+d.slice(8)} <span class="note">${dzT(d)}</span></b></div><select data-dy="${d}" data-f="st" aria-label="Dostępność ${kr(d)}"><option value="">–</option>${DYS.map(s=>`<option${x.st===s?" selected":""}>${s}</option>`).join("")}</select>
+  <div class="two"><input data-dy="${d}" data-f="od" value="${esc(x.od||"")}" inputmode="decimal" placeholder="od" aria-label="Od ${kr(d)}"><input data-dy="${d}" data-f="do" value="${esc(x.do||"")}" inputmode="decimal" placeholder="do" aria-label="Do ${kr(d)}"></div>
+  <select data-dy="${d}" data-f="salon" aria-label="Salon ${kr(d)}"><option value="">dowolny salon</option>${SN().map(n=>`<option${(x.salon||"")===n?" selected":""}>${esc(n)}</option>`).join("")}</select></li>`}).join("")}
+function dyZbierz(){const dni={};document.querySelectorAll("#dyTab [data-dy]").forEach(el=>{const d=el.dataset.dy;dni[d]=dni[d]||{};dni[d][el.dataset.f]=el.value});Object.keys(dni).forEach(d=>{if(!dni[d].st)delete dni[d]});return dni}
+$("dyMies").addEventListener("change",dyLoad);$("gpMies").addEventListener("change",gpLoad);
+$("dyAll").addEventListener("click",()=>{document.querySelectorAll('#dyTab select[data-f="st"]').forEach(s=>{const d=s.dataset.dy,nd=new Date(d+"T12:00:00").getDay()===0;if(!nd&&!s.value)s.value="Dostępna"});
+ document.querySelectorAll('#dyTab input[data-f="od"]').forEach(i=>{if(!i.value)i.value="10"});document.querySelectorAll('#dyTab input[data-f="do"]').forEach(i=>{if(!i.value)i.value="20"});
+ if(cur)document.querySelectorAll('#dyTab select[data-f="salon"]').forEach(s=>{if(!s.value)s.value=cur})});
+$("dySave").addEventListener("click",async()=>{const m=$("dyMsg");m.textContent="Zapisuję…";
+ ROK={};try{DY=await api("zapiszDyspozycyjnosc",ses.token,$("dyMies").value,{min:$("dyMin").value,max:$("dyMax").value,dni:dyZbierz(),zastepstwa:[...document.querySelectorAll("#dyZast [data-zs]:checked")].map(c=>c.dataset.zs)},"");dyDraw();m.textContent="Zapisane. Szef widzi Twoją dyspozycyjność."}catch(e){m.textContent=e.message}});
+
+/* --- usterki (pracownica) --- */
+async function awLoad(){$("awKat").innerHTML=opts(AWK,$("awKat").value||"Inne");$("awPr").innerHTML=opts(AWP,$("awPr").value||"Średni");
+ try{await apiC("usterki",[cur],awDraw)}catch(e){$("awMsg").textContent=e.message}}
+function awDraw(l){$("awList").innerHTML=l.length?l.map(u=>`<li><div><b>${u.stanowisko?"Stanowisko "+esc(u.stanowisko)+": ":""}${esc(u.opis)}</b><span class="note">${esc(u.data)} · ${esc(u.kategoria)} · priorytet ${esc(u.priorytet)}${u.termin?" · termin "+esc(u.termin):""}${u.uwagi?" · "+esc(u.uwagi):""}</span></div>${awChip(u.status)}</li>`).join(""):`<li class="empty">Brak zgłoszeń.</li>`}
+$("awAdd").addEventListener("click",async()=>{const m=$("awMsg");m.textContent="Wysyłam…";
+ try{awDraw(await api("zglosUsterke",ses.token,cur,{stanowisko:$("awSt").value,kategoria:$("awKat").value,priorytet:$("awPr").value,opis:$("awOpis").value}));$("awOpis").value="";$("awSt").value="";m.textContent="Zgłoszone. Dziękujemy."}catch(e){m.textContent=e.message}});
+
+/* --- karta pracy (pracownica i biuro) --- */
+let KPR=null,kprBox=null,kprImie="";
+const zlx=n=>String((Math.round(n*100)/100).toFixed(2)).replace(".",",")+" zł";
+async function kprLoad(box,imie){kprBox=box;kprImie=imie||"";const m=box.querySelector("[data-kpm]")?.value||B.dzis.slice(0,7);box.innerHTML=`<p class="msg">Wczytuję…</p>`;
+ try{KPR=await api("kartaPracy",ses.token,m,kprImie);kprDraw()}catch(e){box.innerHTML=`<p class="msg">${esc(e.message)}</p>`}}
+function kprDraw(){const k=KPR,b=kprBox,p=k.sprzedaz,pc=v=>v===null?"–":String(v).replace(".",",")+"%";
+ b.innerHTML=`<div class="dh"><h2>Karta pracy · ${esc(k.imie)}</h2><input type="month" data-kpm value="${k.miesiac}" aria-label="Miesiąc" style="width:auto"></div>
+ <p class="note">Miejsce stałej pracy: ${esc(k.staly||"nie przypisano")}. Godziny biorą się z grafiku. Jeśli pracowałaś inaczej, wpisz swoje od i do.</p>
+ ${p.komunikat?`<p><span class="chip fix">Za mało kosmetyków</span> Kosmetyk kupiło ${pc(p.procKosm)} klientów, a cel to ${p.prog}%.</p>`:""}
+ <div class="g" style="max-width:640px"><div><label>Status studentki / uczennicy</label><select data-kpf="status">${["","Tak","NIE"].map(x=>`<option${k.status===x?" selected":""} value="${x}">${x||"–"}</option>`).join("")}</select></div>
+ <div><label>Stawka (zł za godzinę)</label><input data-kpf="stawka" inputmode="decimal" value="${k.stawka||""}"></div><div><label>Inne zaliczki (zł)</label><input data-kpf="zaliczki" inputmode="decimal" value="${k.zaliczkiInne||""}"></div></div>
+ <div class="scroll" style="margin-top:12px"><table class="dyt"><tr><th class="l">Dzień</th><th>Od</th><th>Do</th><th>Godz.</th><th>Klienci</th><th>Kosm.</th><th>Perf.</th><th class="l">Na zastępstwie</th></tr>
+ ${k.dni.map(d=>`<tr class="${d.godziny||d.klienci?"":"muted"}"><td class="l">${kr(d.data)} ${dzT(d.data)}</td><td><input data-kpd="${d.data}" data-f="od" value="${esc(d.od)}" size="3" inputmode="decimal" aria-label="Od"></td><td><input data-kpd="${d.data}" data-f="do" value="${esc(d.do)}" size="3" inputmode="decimal" aria-label="Do"></td><td>${d.godziny?String(d.godziny).replace(".",","):""}${d.poprawione?" ✎":""}</td><td>${d.klienci||""}</td><td>${d.kosmetyki||""}</td><td>${d.perfumy||""}</td><td class="l">${esc(d.zastepstwo)}</td></tr>`).join("")}
+ </table></div>
+ <button type="button" class="save" data-kpsave>Zapisz kartę pracy</button><p class="msg" data-kpmsg role="status"></p>
+ <div class="docs" style="margin-top:12px"><table><tr><td class="l">Ilość godzin</td><td>${String(k.godziny).replace(".",",")}</td></tr><tr><td class="l">Stawka</td><td>${zlx(k.stawka)}</td></tr><tr><th class="l">Razem</th><th>${zlx(k.razem)}</th></tr>
+ <tr><td class="l">Zaliczki${k.zaliczkiZKart.length?` <span class="note">(z kart dziennych: ${k.zaliczkiZKart.map(z=>kr(z.data)+" "+zlx(z.kwota)).join(", ")})</span>`:""}</td><td>${zlx(k.zaliczki)}</td></tr><tr><th class="l">Wypłata</th><th>${zlx(k.wyplata)}</th></tr></table>
+ <table><tr><td class="l">Ilość klientów</td><td>${p.klienci}</td></tr><tr><td class="l">Ilość kosmetyków</td><td>${p.kosmetyki}</td></tr><tr><td class="l">Ilość perfum</td><td>${p.perfumy}</td></tr><tr><th class="l">% sprzedaży kosmetyków</th><th>${pc(p.procKosm)}</th></tr><tr><th class="l">% sprzedaży perfum</th><th>${pc(p.procPerf)}</th></tr></table></div>
+ <p class="note">Ostatniego dnia miesiąca sprawdź godziny przed rozpoczęciem pracy (do 11:00). Zaliczka wzięta z kasy, wpisana w karcie dziennej jako „Zaliczka”, dolicza się tu sama.</p>`}
+function kprBind(box){box.addEventListener("change",e=>{if(e.target.matches("[data-kpm]"))kprLoad(box,kprImie)});
+ box.addEventListener("click",async e=>{if(!e.target.closest("[data-kpsave]"))return;const msg=box.querySelector("[data-kpmsg]");msg.textContent="Zapisuję…";
+  const kor={};box.querySelectorAll("[data-kpd]").forEach(i=>{const d=i.dataset.kpd;kor[d]=kor[d]||{};kor[d][i.dataset.f]=i.value});
+  KPR.dni.forEach(d=>{const x=kor[d.data];if(x&&x.od===d.od&&x.do===d.do&&!d.poprawione)delete kor[d.data]});
+  const o={korekty:kor};box.querySelectorAll("[data-kpf]").forEach(i=>o[i.dataset.kpf]=i.value);
+  try{KPR=await api("zapiszKartePracy",ses.token,KPR.miesiac,o,kprImie);kprDraw();box.querySelector("[data-kpmsg]").textContent="Zapisane."}catch(x){msg.textContent=x.message}})}
+kprBind($("kprBox"));kprBind($("kbBox"));
+
+/* --- biuro: karty pracy --- */
+function kbLoad(){const l=[...new Set((STAFF&&STAFF.length?STAFF:B.pracownice).map(p=>p.imie))];const v=$("kbImie").value;$("kbImie").innerHTML=opts(l,v||l[0]);if(l.length)kprLoad($("kbBox"),$("kbImie").value);else $("kbBox").innerHTML=`<p class="note">Najpierw dodaj pracownice.</p>`}
+$("kbImie").addEventListener("change",()=>kprLoad($("kbBox"),$("kbImie").value));
+
+/* --- biuro: grafiki --- */
+let GR=null,grTab="pr";
+const grEdW=()=>ses&&!ses.szef&&!ses.panel;
+const grS=()=>grEdW()?cur:$("grSalon").value,grM=()=>grEdW()?($("gpMies").value||B.dzis.slice(0,7)):$("grMies").value;
+async function grLoad(){$("grTabs").after($("gr-pr"));if(!$("grSalon").options.length)$("grSalon").innerHTML=opts(SN(),cur&&SN().includes(cur)?cur:SN()[0]);if(!$("grMies").value)$("grMies").value=B.dzis.slice(0,7);mbar("grMies");
+ document.querySelectorAll("#grTabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===grTab));["pr","dy","cz"].forEach(t=>$("gr-"+t).hidden=t!==grTab);
+ if(grTab==="cz")return czLoad();
+ $("gzMsg").textContent="Wczytuję…";try{GR=await api("grafik",ses.token,grS(),grM());grDraw();$("gzMsg").textContent=""}catch(e){$("gzMsg").textContent=e.message}}
+function grDraw(){const g=GR,m=g.miesiac,by={};g.zmiany.forEach(z=>(by[z.data]=by[z.data]||[]).push(z));
+ $("gzImie").innerHTML=opts(g.pracownice,$("gzImie").value);if(!$("gzData").value||$("gzData").value.slice(0,7)!==m)$("gzData").value=m===B.dzis.slice(0,7)?B.dzis:m+"-01";
+ $("grTyt").textContent="Grafik · "+g.salon+" · "+mies(m);
+ $("grDni").innerHTML=dniM(m).map(d=>{const sw=g.swieta[d],nd=new Date(d+"T12:00:00").getDay()===0,z=by[d]||[];
+  return `<li class="${nd||sw?"sun":""}${!z.length&&!nd&&!sw?" gap":""}${d===B.dzis?" today":""}"${d.slice(8)==="01"?` style="--o:${calOff(m)}"`:""}><div class="dn"><b>${+d.slice(8)} <span class="note">${dzT(d)}</span></b>${nd?"":`<button type="button" class="ghost" data-gday="${d}" aria-label="Dodaj zmianę ${kr(d)}">+</button>`}</div>${sw?`<span class="note">${esc(sw.toLowerCase())}</span>`:""}${z.map(x=>`<span class="chip open">${esc(x.imie)} ${esc(x.od)}–${esc(x.do)} <button type="button" class="xs" data-gdel="${x.id}" aria-label="Usuń zmianę ${esc(x.imie)}">×</button></span>`).join("")}</li>`}).join("");$("grDniH").innerHTML=calHd();
+ const dy={};(g.dysp||[]).forEach(x=>dy[x.imie]=x);const imiona=[...new Set(Object.keys(g.suma).concat(g.pracownice))];
+ const tot=Object.values(g.suma).reduce((a,b)=>a+b,0);
+ $("grSuma").innerHTML=`<li style="grid-template-columns:minmax(0,1fr) auto"><b>Razem w salonie</b><b>${String(Math.round(tot*100)/100).replace(".",",")} h</b></li>`+imiona.filter(n=>g.suma[n]||(g.godzinyWszedzie||{})[n]).map(n=>{const w=(g.godzinyWszedzie||{})[n]||0,x=dy[n]||{},mn=num(x.min),mx=num(x.max),flag=x.max&&w>mx?"bad":x.min&&w<mn?"fix":"";
+  return `<li style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(n)}<br><span class="note">we wszystkich salonach ${String(w).replace(".",",")} h${x.min||x.max?` · min ${esc(x.min||"–")} / max ${esc(x.max||"–")}`:""}</span></span><span>${String(g.suma[n]||0).replace(".",",")} h ${flag?`<span class="chip ${flag}">${flag==="bad"?"ponad max":"poniżej min"}</span>`:""}</span></li>`}).join("");
+ const luki=(g.luki||[]).filter(l=>l.data>=B.dzis);
+ const lk0=luki.filter(l=>!l.kto.length),lk1=luki.filter(l=>l.kto.length);$("grLuki").innerHTML=luki.length?(lk0.length?`<li><div><b>Nikt nie zaznaczył dostępności (${lk0.length})</b><span class="note">${lk0.map(l=>`${+l.data.slice(8)} ${dzT(l.data)}`).join(" · ")}</span></div></li>`:"")+lk1.map(l=>`<li><div><b>${esc(dlugo(l.data))}</b><span class="note">${l.kto.length?"Może przyjść: "+l.kto.map(k=>`<button type="button" class="linkbtn" data-gsug="${esc(l.data)}|${esc(k.imie)}|${esc(k.od)}|${esc(k.do)}">${esc(k.imie)}${k.od?" "+esc(k.od)+"–"+esc(k.do):""}</button>${k.staly?" (stały salon)":" (zastępstwa)"}`).join(", "):""}</span></div></li>`).join(""):`<li class="empty">Brak luk od dziś do końca miesiąca.</li>`;
+ dyTabDraw()}
+function dyTabDraw(){const g=GR,m=g.miesiac,d=dniM(m);
+ $("grDy").innerHTML=`<tr><th class="l">Pracownica</th><th>Min</th><th>Max</th>${d.map(x=>`<th>${+x.slice(8)}<br>${dzT(x)}</th>`).join("")}</tr>`+(g.dysp||[]).map(p=>`<tr><td class="l">${esc(p.imie)}</td><td>${esc(p.min)}</td><td>${esc(p.max)}</td>${d.map(x=>{const v=p.dni[x];if(!v)return "<td></td>";const s=v.st[0];
+  return `<td class="dy${s}" title="${esc(v.st+(v.od?" "+v.od+"–"+v.do:"")+(v.salon?" · "+v.salon:""))}">${s}${v.od&&s==="D"?`<br><small>${esc(v.od)}–${esc(v.do)}</small>`:""}</td>`}).join("")}</tr>`).join("")}
+$("grSalon").addEventListener("change",grLoad);$("grMies").addEventListener("change",grLoad);
+$("grTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){grTab=b.dataset.g;grLoad()}});
+$("gzAdd").addEventListener("click",async()=>{const m=$("gzMsg");m.textContent="Zapisuję…";
+ try{GR=await api("zapiszZmiane",ses.token,grS(),{data:$("gzData").value,imie:$("gzImie").value,od:$("gzOd").value,do:$("gzDo").value});if($("gzData").value.slice(0,7)!==grM()){$("grMies").value=GR.miesiac;$("gpMies").value=GR.miesiac}grDraw();m.textContent="Dodane."}catch(e){m.textContent=e.message}});
+$("gzKop").addEventListener("click",async()=>{const m=$("gzMsg");m.textContent="Kopiuję…";
+ try{GR=await api("kopiujGrafik",ses.token,grS(),grM());grDraw();m.textContent=GR.skopiowano?`Skopiowano zmian: ${GR.skopiowano}. Sprawdź i popraw.`:"Nie było czego skopiować (poprzedni miesiąc pusty albo dni już zajęte)."}catch(e){m.textContent=e.message}});
+$("gr-pr").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.gday){$("gzData").value=b.dataset.gday;$("gzImie").focus();window.scrollTo({top:$("gzData").getBoundingClientRect().top+scrollY-120,behavior:"smooth"})}
+ if(b.dataset.gsug){const [d,n,od,dd]=b.dataset.gsug.split("|");$("gzData").value=d;$("gzImie").value=n;$("gzOd").value=od||"10";$("gzDo").value=dd||"20";$("gzAdd").focus()}
+ if(b.dataset.gdel){try{GR=await api("usunZmiane",ses.token,grS(),b.dataset.gdel);grDraw()}catch(x){$("gzMsg").textContent=x.message}}});
+
+/* --- szef: ranking --- */
+async function rkLoad(){if(!$("rkMies").value)$("rkMies").value=B.dzis.slice(0,7);mbar("rkMies");$("rkMsg").textContent="Wczytuję…";
+ try{const r=await api("ranking",ses.token,$("rkMies").value);$("rkMsg").textContent=r.lista.length?"":"Brak pracownic.";
+  const p=v=>v===null?`<span class="note">–</span>`:v;
+  $("rkTab").innerHTML=`<tr><th>#</th><th class="l">Pracownica</th><th>Punkty</th><th>Na swoich zmianach</th><th>Zastąpiona</th><th>Zastępowała</th><th>Zamknięte zmiany</th><th>Z różnicą kasy</th><th>Dodatkowo</th><th>Czystość</th><th>Zdjęcia</th><th>Filmiki</th><th>Kosmetyki / klienci</th></tr>`+
+  r.lista.map((x,i)=>`<tr class="${x.danych?"":"muted"}"><td>${i+1}</td><td class="l"><b>${esc(x.imie)}</b>${x.salon?`<br><span class="note">${esc(x.salon)}</span>`:""}${i<3&&x.danych&&x.wynik>=70?`<br><span class="chip ok">więcej godzin?</span>`:""}</td><td><b>${x.wynik}</b><br><span class="note">${p(x.pkt.frekwencja)}/${p(x.pkt.liczenie)}/${x.pkt.aktywnosc}/${x.pkt.sm}</span></td>
+  <td>${x.obecna}/${x.obecna+x.zastapiona}</td><td title="${esc(x.zastapionaDni.join(", "))}">${x.zastapiona?`<span class="chip fix">${x.zastapiona}</span>`:"0"}</td><td>${x.zaInne}</td><td>${x.zamkniete}</td><td>${x.bledne?`<span class="chip bad">${x.bledne}</span><br><span class="note">${esc(String(x.sumaBledow).replace(".",","))} zł</span>`:"0"}</td><td>${x.dodatkowe}</td><td>${x.czystosc}</td><td>${x.zdjecia}</td><td>${x.filmiki}</td><td>${x.procKosm===null?"–":esc(String(x.procKosm).replace(".",","))+"%"}</td></tr>`).join("")}
+ catch(e){$("rkMsg").textContent=e.message}}
+$("rkMies").addEventListener("change",rkLoad);
+
+/* --- biuro: czystość --- */
+let CZ=null;const CZG=["dzień","tydzień – wybierz jedno","tydzień","po kliencie"];
+async function czLoad(){$("czMsg").textContent="Wczytuję…";try{CZ=await api("czystoscMiesiac",ses.token,$("grSalon").value,$("grMies").value);czDraw();$("czMsg").textContent=""}catch(e){$("czMsg").textContent=e.message}}
+function czDraw(){const m=$("grMies").value,z=CZ.zadania.filter(x=>x.grupa!=="po kliencie"),by={};CZ.wykonane.forEach(w=>by[w.data+"_"+w.nr]=w);
+ const ini=n=>n.split(/\s+/).map(x=>x[0]).join("").toUpperCase();
+ $("czTab").innerHTML=`<tr><th class="l">Dzień</th>${z.map(x=>`<th title="${esc(x.tresc)}">${x.nr}</th>`).join("")}</tr>`+dniM(m).filter(d=>new Date(d+"T12:00:00").getDay()!==0&&d<=B.dzis).reverse().map(d=>`<tr><td class="l">${kr(d)} ${dzT(d)}</td>${z.map(x=>{const w=by[d+"_"+x.nr];return `<td${w?` class="dyD" title="${esc(w.imie+" "+w.kiedy)}"`:""}>${w?esc(ini(w.imie)):""}</td>`}).join("")}</tr>`).join("");
+ $("czInfo").textContent=CZ.wlasne?"Ten salon ma własną listę zadań.":"Ten salon używa wspólnej listy (z Twojego wzoru grafiku czystości). Zmień i zapisz, żeby dopasować ją do tego studia.";
+ czEdDraw(CZ.zadania)}
+function czEdDraw(l){$("czEd").innerHTML=l.map((z,i)=>`<div class="czr" data-czi="${i}"><div class="g"><div><label>Nr</label><input data-cf="nr" value="${z.nr}" inputmode="numeric"></div><div><label>Kiedy</label><select data-cf="grupa">${opts(CZG,z.grupa)}</select></div></div><label>Zadania (każde w nowej linii)</label><textarea data-cf="tresc" rows="3">${esc(z.tresc)}</textarea><button type="button" class="linkbtn" data-czdel="${i}">Usuń</button></div>`).join("")}
+const czZbierz=()=>[...document.querySelectorAll("#czEd .czr")].map(r=>({nr:r.querySelector('[data-cf="nr"]').value,grupa:r.querySelector('[data-cf="grupa"]').value,tresc:r.querySelector('[data-cf="tresc"]').value}));
+$("czPlus").addEventListener("click",()=>{const l=czZbierz();l.push({nr:l.length+1,grupa:"dzień",tresc:""});czEdDraw(l)});
+$("czEd").addEventListener("click",e=>{const b=e.target.closest("[data-czdel]");if(!b)return;const l=czZbierz();l.splice(+b.dataset.czdel,1);czEdDraw(l)});
+$("czSave").addEventListener("click",async()=>{$("czMsg").textContent="Zapisuję…";try{await api("zapiszZadaniaCzystosci",ses.token,$("grSalon").value,czZbierz());await czLoad();$("czMsg").textContent="Zapisane dla tego salonu."}catch(e){$("czMsg").textContent=e.message}});
+$("czReset").addEventListener("click",async()=>{$("czMsg").textContent="Zapisuję…";try{await api("zapiszZadaniaCzystosci",ses.token,$("grSalon").value,[]);await czLoad();$("czMsg").textContent="Salon wraca do wspólnej listy."}catch(e){$("czMsg").textContent=e.message}});
+
+/* --- biuro: usterki --- */
+let AWB=[];
+async function awbLoad(){if(!$("awfS").options.length)$("awfS").innerHTML=`<option value="">Wszystkie salony</option>`+opts(SN(),"");if($("awfT").options.length<3)$("awfT").innerHTML+=AWS.map(s=>`<option>${s}</option>`).join("");
+ $("awBMsg").textContent="Wczytuję…";try{AWB=await api("usterki",ses.token,"");awbDraw();$("awBMsg").textContent=""}catch(e){$("awBMsg").textContent=e.message}}
+function awbDraw(){const cnt={};SN().forEach(n=>cnt[n]={n:0});AWB.forEach(u=>{const c=cnt[u.salon]=cnt[u.salon]||{n:0};c.n++;c[u.status]=(c[u.status]||0)+1});
+ $("awSum").innerHTML=`<tr><th class="l">Salon</th><th>Zgłoszeń</th>${AWS.map(s=>`<th>${s}</th>`).join("")}</tr>`+Object.keys(cnt).map(n=>`<tr><td class="l">${esc(n)}</td><td>${cnt[n].n}</td>${AWS.map(s=>`<td>${cnt[n][s]||""}</td>`).join("")}</tr>`).join("");
+ const fs=$("awfS").value,ft=$("awfT").value,l=AWB.filter(u=>(!fs||u.salon===fs)&&(ft==="*"||(ft?u.status===ft:u.status!=="Rozwiązany")));
+ $("awBList").innerHTML=l.length?l.map(u=>`<li class="awb" data-aid="${u.id}"><div><b>${esc(u.salon)}${u.stanowisko?" · stan. "+esc(u.stanowisko):""}: ${esc(u.opis)}</b><span class="note">${esc(u.data)} · ${esc(u.kategoria)}${u.zglosila?" · zgłosiła "+esc(u.zglosila):""}${u.zmieniono?" · zmiana "+esc(u.zmieniono):""}</span>
+  <div class="g" style="margin-top:8px"><div><label>Status</label><select data-af="status">${opts(AWS,u.status)}</select></div><div><label>Priorytet</label><select data-af="priorytet">${opts(AWP,u.priorytet)}</select></div><div><label>Planowany termin</label><input data-af="termin" value="${esc(u.termin)}"></div><div><label>Kto rozwiązał</label><input data-af="kto" value="${esc(u.kto)}"></div></div>
+  <div class="fld"><label>Uwagi</label><input data-af="uwagi" value="${esc(u.uwagi)}"></div><button type="button" class="ghost" data-asave="${u.id}">Zapisz zmiany</button></div>${awChip(u.status)}</li>`).join(""):`<li class="empty">Brak zgłoszeń dla tego filtra.</li>`}
+$("awfS").addEventListener("change",awbDraw);$("awfT").addEventListener("change",awbDraw);
+$("awBList").addEventListener("click",async e=>{const b=e.target.closest("[data-asave]");if(!b)return;const li=b.closest("li"),o={};li.querySelectorAll("[data-af]").forEach(i=>o[i.dataset.af]=i.value);
+ $("awBMsg").textContent="Zapisuję…";try{AWB=await api("zmienUsterke",ses.token,b.dataset.asave,o);awbDraw();$("awBMsg").textContent="Zapisane."}catch(x){$("awBMsg").textContent=x.message}});
+
+/* --- biuro: luki w najbliższym tygodniu --- */
+async function lukiLoad(){try{const l=await api("lukiTydzien",ses.token);$("lukiSec").hidden=!l.length;$("lukiList").innerHTML=l.map(x=>`<li><div><b>${esc(dlugo(x.data))} · ${esc(x.salon)}</b><span class="note">${x.kto.length?"Może przyjść: "+x.kto.map(k=>esc(k.imie)).join(", "):"Nikt nie zaznaczył dostępności."}</span></div></li>`).join("")}catch(e){}}
+
+/* ---------- start ---------- */
+(async()=>{applyOwner();try{const c=JSON.parse(ls.get("bs_B")||"null");if(c&&c.salony&&c.dzis)B=c}catch(e){}
+ if(B){const st=B.dzis;odswiezStart().then(()=>{if(!B)return;if(view==="home")renderHome();if(view==="szef")renderB();if(B.dzis!==st&&ses&&cur)enterSalon()})}else await odswiezStart();if(!B)return;
+ $("aSalon").innerHTML=`<option value="">Wszystkie salony</option>`+opts(SN(),"");initDoc();
+ try{const s=JSON.parse(ss.get("bs_ses")||"null");if(s&&s.token){ses=s;cur=s.cur||null}}catch(e){}
+ if(ses&&ses.szef){if(cur)enterSalon();else show("prz");return}
+ if(ses&&ses.panel){mod="pn";enterSalon();return}
+ if(ses&&cur){enterSalon();return}
+ ses=null;let szef=false;try{await new Promise(r=>google.script.url.getLocation(l=>{szef=l&&l.parameter&&"szef" in l.parameter;r()}))}catch(e){}
+ show(szef?"szef":"home")})();
+}
+</script>
+
+</body></html>

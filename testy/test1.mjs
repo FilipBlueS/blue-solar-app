@@ -1,0 +1,13 @@
+import { wywolaj } from "../supabase/functions/api/silnik.js";
+import { bazaWPamieci } from "./pamiec.js";
+const db = bazaWPamieci();
+const ok = async (fn, ...a) => { try { const r = await wywolaj(db, fn, a); return r; } catch (e) { return "BŁĄD: " + e.message; } };
+const s = await ok("start"); console.log("start:", typeof s === "string" ? s : Object.keys(s), s.biuro);
+console.log("biuro rows:", db.ark.biuro);
+const zly = await ok("zalogujBiuro", "Szef", "1111"); console.log("zły PIN:", zly);
+const dobry = await ok("zalogujBiuro", "Szef", "0000"); console.log("dobry PIN:", typeof dobry === "string" ? dobry : dobry.token ? "token OK, rola " + dobry.rola : dobry);
+console.log("log:", db.ark.log, "maile:", db.maile.length);
+const t = dobry.token;
+console.log("zapiszPracownice:", JSON.stringify(await ok("zapiszPracownice", t, { imie: "Ania", pin: "482915", salon: "Bytom" })).slice(0, 200));
+const z = await ok("zaloguj", "Bytom", "Ania", "482915"); console.log("zaloguj Ania:", z.token ? "OK" : z);
+const d = await ok("dzien", z.token, "Bytom", s.dzis); console.log("dzien:", typeof d === "string" ? d : JSON.stringify(d).slice(0, 300));

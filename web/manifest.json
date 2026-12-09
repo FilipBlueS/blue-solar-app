@@ -1,0 +1,3 @@
+{ "name": "Blue Solar", "short_name": "Blue Solar", "start_url": "/", "display": "standalone",
+  "background_color": "#ffffff", "theme_color": "#1e5aa8",
+  "icons": [{ "src": "/ikona.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }] }
