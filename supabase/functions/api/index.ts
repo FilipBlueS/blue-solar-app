@@ -2,7 +2,18 @@
 import postgres from "npm:postgres@3.4.5";
 import { wywolaj } from "./silnik.js";
 
-const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 5, idle_timeout: 20 });
+/* Test 100 osób (2026-12-09): baza ma ok. 60 połączeń. Każda kopia funkcji trzyma najwyżej 1 połączenie,
+   a gdy wszystkie są zajęte, wywołanie czeka chwilę i próbuje ponownie (zamiast od razu pokazać błąd).
+   (Pula Supavisor w trybie transakcji zawieszała zapytania przy 100 naraz – dlatego połączenie bezpośrednie.) */
+const sql = postgres(Deno.env.get("SUPABASE_DB_URL")!, { prepare: false, max: 1, idle_timeout: 5, connect_timeout: 10 });
+const PELNO = /remaining connection slots|too many clients|53300|CONNECT_TIMEOUT/i;
+async function zPonowieniem<T>(f: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try { return await f(); }
+    catch (e) { if (i >= 25 || !PELNO.test(String((e as any)?.code || "") + " " + String((e as any)?.message || e))) throw e;
+      await new Promise(r => setTimeout(r, 150 + Math.random() * 350 + i * 50)); }
+  }
+}
 const q = (tx: any) => tx || sql;
 
 const db = {
@@ -100,7 +111,7 @@ async function admin(b: any): Promise<Response> {
         const [r] = await sql`delete from kv where klucz = 'p:EKSPORT_PROSBA' returning wartosc`;
         return Response.json({ prosba: r ? JSON.parse(r.wartosc) : null });
       }
-      case "cron": return Response.json({ wynik: await wywolaj(db, String(b.fn), [], true) });
+      case "cron": return Response.json({ wynik: await zPonowieniem(() => wywolaj(db, String(b.fn), [], true)) });
       default: return Response.json({ blad: "Nieznana akcja." }, { status: 400 });
     }
   } catch (e) { console.error("admin", b.akcja, e); return Response.json({ blad: String((e as Error)?.message || e) }, { status: 500 }); }
@@ -114,7 +125,7 @@ Deno.serve(async req => {
   if (body.klucz !== undefined) return admin(body);
   const t0 = Date.now();
   try {
-    const wynik = await wywolaj(db, String(body.fn || ""), Array.isArray(body.args) ? body.args : []);
+    const wynik = await zPonowieniem(() => wywolaj(db, String(body.fn || ""), Array.isArray(body.args) ? body.args : []));
     return Response.json({ wynik, ms: Date.now() - t0 }, { headers: CORS });
   } catch (e) {
     const m = String((e as Error)?.message || e);
