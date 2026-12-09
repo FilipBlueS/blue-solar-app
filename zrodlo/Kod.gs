@@ -33,7 +33,7 @@ const SH = {
   ruchy: {name:"Karty promocyjne", cols:["id","Salon","Karta","Data","Typ","Kwota","Kabina","Minuty","Cena zł/min","Przyczyna","Komentarz","Pracownica","ts","Data i godzina"]},
   prac:  {name:"Pracownice", cols:["Imię","PIN","Salon (puste = wszystkie)","Telefon","E-mail","Zastępstwa (studia)"]},
   biuro: {name:"Biuro", cols:["Imię","Rola (szef / menager)","PIN","Telefon","E-mail"]},
-  ogl:   {name:"Ogłoszenia", cols:["id","Dodano","Autor","Salon (puste = wszystkie)","Treść","Ważne do","Przeczytały"]},
+  ogl:   {name:"Ogłoszenia", cols:["id","Dodano","Autor","Salon (puste = wszystkie)","Treść","Ważne do","Przeczytały","Dla osób (puste = wszystkie)"]},
   dod:   {name:"Dodatkowe zadania", cols:["id","Data","Salon","Pracownica","Co zrobiła","Zapisano","Zdjęcia SM","Filmiki SM"]},
   pow:   {name:"Powiadomienia", cols:["id","Kiedy","Treść","Przeczytane"]},
   popr:  {name:"Poprawki szefa", cols:["id","Salon","Data","Pole","Wartość","Zmieniono"]},
@@ -120,7 +120,7 @@ const teraz = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
 /* płynność (2026-12-08): rows_ pamięta odczyt arkusza do końca wywołania. Każde sheet_(k) poza rows_ (czyli przed zapisem) i każde withLock_ czyści tę pamięć.
    Sprawdzenie nagłówków robi się raz na 6 h (pamięć podręczna skryptu), a nie przy każdym kliknięciu. */
 let _rows = {}, _hdrOk = null;
-const HDR_V = 'hdr22_';
+const HDR_V = 'hdr23_';
 function sheet_(k, czyt) {
   if (!czyt) delete _rows[k];
   if (_hdrOk === null) { try { _hdrOk = CacheService.getScriptCache().getAll(Object.keys(SH).map(x => HDR_V + x)) || {}; } catch(e) { _hdrOk = {}; } }
@@ -678,10 +678,13 @@ function wyslijPodsumowanie_(c) {
 
 /* ================= OGŁOSZENIA (szef/menager → pracownice) ================= */
 const czytelnicy = v => String(v || '').split('; ').filter(Boolean).map(x => x.replace(/ \(.*$/, ''));
-function oglWiersz_(r, imie) { return {id: r[0], dodano: r[1], autor: r[2], salon: r[3], tresc: r[4], wazneDo: r[5], przeczytaly: String(r[6] || '').split('; ').filter(Boolean), przeczytane: imie ? czytelnicy(r[6]).indexOf(imie) >= 0 : false}; }
+const oglDla_ = r => String(r[7] || '').split('; ').filter(Boolean);
+function oglWiersz_(r, imie) { return {id: r[0], dodano: r[1], autor: r[2], salon: r[3], tresc: r[4], wazneDo: r[5], dla: oglDla_(r), przeczytaly: String(r[6] || '').split('; ').filter(Boolean), przeczytane: imie ? czytelnicy(r[6]).indexOf(imie) >= 0 : false}; }
+/* Filip 2026-12-09: ogłoszenie może iść do wybranych osób – wtedy widzą je tylko one (w każdym salonie i w panelu). */
 function ogloszenia(token, salonN) {
   const s = sesja_(token), t = today(), sal = salonN || s.salon || '';
-  return rows_('ogl').filter(r => r[0] && (!r[5] || r[5] >= t) && (!r[3] || !sal || r[3] === sal)).map(r => oglWiersz_(r, s.imie)).reverse();
+  return rows_('ogl').filter(r => { if (!r[0] || (r[5] && r[5] < t)) return false; const dla = oglDla_(r);
+    if (dla.length) return s.szef || dla.indexOf(s.imie) >= 0; return !r[3] || !sal || r[3] === sal; }).map(r => oglWiersz_(r, s.imie)).reverse();
 }
 function przeczytaj(token, id, salonN) {
   const s = sesja_(token); if (s.szef) return ogloszenia(token, salonN);
@@ -692,8 +695,11 @@ function przeczytaj(token, id, salonN) {
 function ogloszeniaBiuro(token) { wymagajSzefa_(sesja_(token)); return rows_('ogl').filter(r => r[0]).map(r => oglWiersz_(r)).reverse().slice(0, 50); }
 function dodajOgloszenie(token, o) {
   const s = sesja_(token); wymagajSzefa_(s); const tresc = String(o.tresc || '').trim().slice(0, 2000); if (!tresc) throw new Error('Wpisz treść ogłoszenia.');
-  if (o.salon) salon(o.salon); const id = Utilities.getUuid().slice(0, 12);
-  sheet_('ogl').appendRow([id, teraz().slice(0, 16), s.imie, o.salon || '', tresc, /^\d{4}-\d{2}-\d{2}$/.test(o.wazneDo || '') ? o.wazneDo : '', '']);
+  const imiona = rows_('prac').map(r => r[0]), dla = [...new Set((o.dla || []).map(x => String(x).trim()).filter(Boolean))];
+  if (dla.some(x => imiona.indexOf(x) < 0)) throw new Error('Nie ma takiej pracownicy: ' + dla.filter(x => imiona.indexOf(x) < 0).join(', '));
+  if (o.doOsob && !dla.length) throw new Error('Zaznacz, do kogo wysłać ogłoszenie.');
+  if (o.salon && !dla.length) salon(o.salon); const id = Utilities.getUuid().slice(0, 12);
+  sheet_('ogl').appendRow([id, teraz().slice(0, 16), s.imie, dla.length ? '' : (o.salon || ''), tresc, /^\d{4}-\d{2}-\d{2}$/.test(o.wazneDo || '') ? o.wazneDo : '', '', dla.join('; ')]);
   return ogloszeniaBiuro(token);
 }
 function usunOgloszenie(token, id) {

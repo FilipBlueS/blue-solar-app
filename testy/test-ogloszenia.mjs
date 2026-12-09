@@ -1,0 +1,17 @@
+import { wywolaj } from "../supabase/functions/api/silnik.js";
+import { bazaWPamieci } from "./pamiec.js";
+const db = bazaWPamieci();
+const call = async (fn, ...a) => { try { return await wywolaj(db, fn, a); } catch (e) { return { BLAD: e.message }; } };
+await call("start");
+const t = (await call("zalogujBiuro", "Szef", "0000")).token;
+await call("zapiszPracownice", t, { imie: "Ania", pin: "482915", salon: "Bytom" });
+await call("zapiszPracownice", t, { imie: "Basia", pin: "573926", salon: "Bytom" });
+console.log("zła osoba:", (await call("dodajOgloszenie", t, { tresc: "x", doOsob: true, dla: ["Ola"] })).BLAD);
+console.log("bez osób:", (await call("dodajOgloszenie", t, { tresc: "x", doOsob: true, dla: [] })).BLAD);
+let l = await call("dodajOgloszenie", t, { tresc: "Tylko dla Ani", doOsob: true, dla: ["Ania"] });
+console.log("biuro:", JSON.stringify(l.map(o => [o.tresc, o.dla, o.salon])));
+await call("dodajOgloszenie", t, { tresc: "Dla wszystkich", salon: "" });
+const a = (await call("zalogujPanel", "Ania", "482915")).token, b = (await call("zalogujPanel", "Basia", "573926")).token;
+console.log("Ania:", JSON.stringify((await call("ogloszenia", a, "Bytom")).map(o => o.tresc)));
+console.log("Basia:", JSON.stringify((await call("ogloszenia", b, "Bytom")).map(o => o.tresc)));
+const p = await call("mojPanel", a); console.log("panel Ani ma ogl:", JSON.stringify(p.ogloszenia ? p.ogloszenia.map(o => o.tresc) : Object.keys(p)));

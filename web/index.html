@@ -272,6 +272,7 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
     <button type="button" data-v="rank" aria-pressed="false" id="navRank">Ranking</button>
     <button type="button" data-v="pdok" aria-pressed="false">Dokumenty pracownic</button>
     <button type="button" data-v="prac" aria-pressed="false">Pracownice</button>
+    <button type="button" data-v="ogl" aria-pressed="false">Ogłoszenia</button>
     <button type="button" data-v="biuro" aria-pressed="false">Biuro<span class="cnt" id="powBadge" hidden></span></button>
   </nav>
 </div></header>
@@ -653,6 +654,26 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
   </section>
 </div>
 
+<!-- OGŁOSZENIA (Filip 2026-12-09: osobna zakładka, do salonu albo do wybranych osób) -->
+<div id="v-ogl" hidden>
+  <div class="docs">
+    <section>
+      <h2>Nowe ogłoszenie</h2>
+      <p class="hint">Pojawi się na górze ekranu u pracownic i w ich panelu. Widzisz, kto już przeczytał.</p>
+      <div class="fld"><label for="oTresc">Treść</label><textarea id="oTresc" rows="4" placeholder="np. W sobotę zebranie o 9:00"></textarea></div>
+      <div class="g"><div><label for="oDoKogo">Do kogo</label><select id="oDoKogo"><option value="sal">Do salonu / wszystkich</option><option value="os">Do wybranych osób</option></select></div><div><label for="oDo">Ważne do (opcjonalnie)</label><input type="date" id="oDo"></div></div>
+      <div class="fld" id="oSalonBox"><label for="oSalon">Salon</label><select id="oSalon"></select></div>
+      <div class="fld" id="oOsobyBox" hidden><label>Wybierz osoby</label><div id="oOsoby" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px 12px;margin-top:6px"></div></div>
+      <button type="button" class="save dark" id="oAdd">Opublikuj</button>
+      <p class="msg" id="oMsg" role="status"></p>
+    </section>
+    <section>
+      <h2>Wysłane ogłoszenia</h2>
+      <ul class="dlist" id="oList"></ul>
+    </section>
+  </div>
+</div>
+
 <!-- BIURO -->
 <div id="v-biuro" hidden>
   <section id="rozSec" class="rz" style="margin-bottom:20px">
@@ -674,15 +695,6 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
       <ul class="dlist" id="wList"></ul>
     </section>
   <div class="docs">
-    <section>
-      <h2>Ogłoszenia dla pracownic</h2>
-      <p class="hint">Pojawi się na górze ekranu u każdej pracownicy w wybranym salonie i w jej panelu. Widzisz, kto już przeczytał.</p>
-      <div class="fld"><label for="oTresc">Treść</label><textarea id="oTresc" rows="3" placeholder="np. W sobotę zebranie o 9:00"></textarea></div>
-      <div class="g"><div><label for="oSalon">Dla salonu</label><select id="oSalon"></select></div><div><label for="oDo">Ważne do (opcjonalnie)</label><input type="date" id="oDo"></div></div>
-      <button type="button" class="save dark" id="oAdd">Opublikuj</button>
-      <p class="msg" id="oMsg" role="status"></p>
-      <ul class="dlist" id="oList"></ul>
-    </section>
     <div>
       <section id="powSec" hidden>
         <div class="dh"><h2>Powiadomienia</h2><button type="button" class="linkbtn" id="powRead">Oznacz jako przeczytane</button></div>
@@ -868,11 +880,11 @@ const DNI=["niedziela","poniedziałek","wtorek","środa","czwartek","piątek","s
 const dlugo=d=>{const x=new Date(d+"T12:00:00");return `${DNI[x.getDay()]}, ${x.getDate()} ${MIESD[x.getMonth()]} ${x.getFullYear()}`};
 
 /* ---------- nawigacja ---------- */
-const VIEWS=["home","login","szef","prz","salon","dok","pdok","prac","biuro","graf","aw","kpr","rank"];
+const VIEWS=["home","login","szef","prz","salon","dok","pdok","prac","biuro","ogl","graf","aw","kpr","rank"];
 function show(v){if(typeof flush==="function")flush();view=v;VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);applyOwner();
  document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v||(v==="salon"&&b.dataset.v==="prz")));
  $("bar").hidden=!(v==="salon"&&mod==="kd");
- if(v==="home")renderHome();if(v==="prz")odswiezStart().then(renderTiles);if(v==="dok"){if(cur&&SN().includes(cur))$("dSalon").value=cur;renderDoc()}if(v==="pdok")pdLoad();if(v==="prac")loadStaff();if(v==="salon")renderSalon();if(v==="biuro")biuroLoad();if(v==="graf")grLoad();if(v==="aw")awbLoad();if(v==="kpr")kbLoad();if(v==="rank")rkLoad();if(v==="szef")renderB();if(ses?.szef&&wlasc())powBadgeLoad();window.scrollTo(0,0)}
+ if(v==="home")renderHome();if(v==="prz")odswiezStart().then(renderTiles);if(v==="dok"){if(cur&&SN().includes(cur))$("dSalon").value=cur;renderDoc()}if(v==="pdok")pdLoad();if(v==="prac")loadStaff();if(v==="salon")renderSalon();if(v==="biuro")biuroLoad();if(v==="ogl")oglBLoad();if(v==="graf")grLoad();if(v==="aw")awbLoad();if(v==="kpr")kbLoad();if(v==="rank")rkLoad();if(v==="szef")renderB();if(ses?.szef&&wlasc())powBadgeLoad();window.scrollTo(0,0)}
 const wlasc=()=>!!ses?.szef&&(ses.rola||"szef")==="szef";
 function applyOwner(){const o=!!ses?.szef;document.body.classList.toggle("boss",o);
  $("nav").hidden=!o;$("badge").hidden=!o;$("who").hidden=!ses;$("navRozp").hidden=!wlasc();$("navRank").hidden=!wlasc();$("badge").textContent=wlasc()?"PANEL SZEFA":"BIURO";
@@ -1257,10 +1269,9 @@ async function ddDel(id){try{ddDraw(await api("usunDodatkowe",ses.token,id))}cat
 /* ========== BIURO ========== */
 let bEdit=null,BIO=[];
 async function biuroLoad(){const wl=wlasc();$("powSec").hidden=!wl;$("bioSec").hidden=!wl;
- $("oSalon").innerHTML=`<option value="">Wszystkie salony</option>`+opts(SN(),"");
  $("wImie").innerHTML=`<option value="">— wybierz —</option>`+[...new Set(B.pracownice.map(p=>p.imie))].sort((x,y)=>x.localeCompare(y,"pl")).map(n=>`<option>${esc(n)}</option>`).join("");wForm(null);
  const run=async(fn,draw)=>{try{draw(await api(fn,ses.token))}catch(e){}};
- lukiLoad();await Promise.all([run("roznice",rozDraw),run("ogloszeniaBiuro",oDraw),run("ostrzezeniaBiuro",wDraw),run("dodatkoweBiuro",ddbDraw),run("logowania",drawLog)].concat(wl?[run("powiadomienia",powDraw),run("biuro",bioDraw)]:[]))}
+ lukiLoad();await Promise.all([run("roznice",rozDraw),run("ostrzezeniaBiuro",wDraw),run("dodatkoweBiuro",ddbDraw),run("logowania",drawLog)].concat(wl?[run("powiadomienia",powDraw),run("biuro",bioDraw)]:[]))}
 let ROZ=null;
 const rzDm=d=>d?d.slice(8)+"."+d.slice(5,7):"–";
 function rozItem(x,act){const kor=x.rodzaj==="korekta",c=x.roznica<0?"neg":x.roznica>0?"pos":"";
@@ -1280,8 +1291,13 @@ $("rozSec").addEventListener("click",async e=>{const b=e.target.closest("[data-r
  const o={status:st,uwagi:document.querySelector(`[data-rzu="${CSS.escape(id)}"]`)?.value||""};
  if(st==="przypisana"){o.imie=document.querySelector(`[data-rzi="${CSS.escape(id)}"]`)?.value||"";if(!o.imie){m.textContent="Wybierz osobę z listy „Przypisz do…”.";return}}
  m.textContent="Zapisuję…";b.disabled=true;try{rozDraw(await api("rozstrzygnijRoznice",ses.token,id,o));m.textContent="Zapisane."}catch(err){m.textContent=err.message;b.disabled=false}});
-function oDraw(l){$("oList").innerHTML=l.length?l.map(o=>`<li><div><b style="white-space:pre-wrap">${esc(o.tresc)}</b><span class="note">${esc(o.dodano)} · ${esc(o.autor)} · ${esc(o.salon||"wszystkie salony")}${o.wazneDo?" · ważne do "+esc(o.wazneDo.split("-").reverse().join(".")):""}</span><span class="note">Przeczytały: ${o.przeczytaly.length?esc(o.przeczytaly.join(", ")):"jeszcze nikt"}</span></div><button type="button" class="ghost" data-odel="${esc(o.id)}">Usuń</button></li>`).join(""):`<li class="empty">Brak ogłoszeń.</li>`}
-async function oAdd(){const m=$("oMsg");m.textContent="Publikuję…";try{oDraw(await api("dodajOgloszenie",ses.token,{tresc:$("oTresc").value,salon:$("oSalon").value,wazneDo:$("oDo").value}));$("oTresc").value="";$("oDo").value="";m.textContent="Opublikowane."}catch(e){m.textContent=e.message}}
+function oDraw(l){$("oList").innerHTML=l.length?l.map(o=>`<li><div><b style="white-space:pre-wrap">${esc(o.tresc)}</b><span class="note">${esc(o.dodano)} · ${esc(o.autor)} · ${o.dla&&o.dla.length?"do: "+esc(o.dla.join(", ")):esc(o.salon||"wszystkie salony")}${o.wazneDo?" · ważne do "+esc(o.wazneDo.split("-").reverse().join(".")):""}</span><span class="note">Przeczytały: ${o.przeczytaly.length?esc(o.przeczytaly.join(", ")):"jeszcze nikt"}</span></div><button type="button" class="ghost" data-odel="${esc(o.id)}">Usuń</button></li>`).join(""):`<li class="empty">Brak ogłoszeń.</li>`}
+async function oglBLoad(){$("oSalon").innerHTML=`<option value="">Wszystkie salony</option>`+opts(SN(),"");
+ $("oOsoby").innerHTML=[...new Set(B.pracownice.map(p=>p.imie))].sort((x,y)=>x.localeCompare(y,"pl")).map(n=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" value="${esc(n)}"> ${esc(n)}</label>`).join("");oDoKogo();
+ try{oDraw(await api("ogloszeniaBiuro",ses.token))}catch(e){$("oMsg").textContent=e.message}}
+$("oDoKogo").addEventListener("change",()=>oDoKogo());
+function oDoKogo(){const os=$("oDoKogo").value==="os";$("oOsobyBox").hidden=!os;$("oSalonBox").hidden=os}
+async function oAdd(){const m=$("oMsg"),os=$("oDoKogo").value==="os",dla=os?[...document.querySelectorAll("#oOsoby input:checked")].map(x=>x.value):[];m.textContent="Publikuję…";try{oDraw(await api("dodajOgloszenie",ses.token,{tresc:$("oTresc").value,salon:os?"":$("oSalon").value,wazneDo:$("oDo").value,doOsob:os,dla}));$("oTresc").value="";$("oDo").value="";document.querySelectorAll("#oOsoby input").forEach(x=>x.checked=false);m.textContent="Opublikowane."}catch(e){m.textContent=e.message}}
 let WL=[];
 const dPL=d=>d?d.split("-").reverse().join("."):"";
 function wDraw(l){WL=l;$("wList").innerHTML=l.length?l.map((w,i)=>`<li style="${w.aktywne?"":"opacity:.55"}"><div><b>${esc(w.imie)}</b>${w.aktywne?` <span class="chip${w.ile>=3?" bad":""}">${w.nr}/3${w.ile>=3?" · zwolnienie":w.ile===2?" · ostatnia szansa":""}</span>`:""}<span style="white-space:pre-wrap;display:block">${esc(w.tresc)}</span><span class="note">${esc(w.dodano)} · ${esc(w.autor)}${w.wazneDo?(w.aktywne?" · zniknie po ":" · wygasło ")+esc(dPL(w.wazneDo)):" · nie znika"}${w.zmieniono?" · zmieniono "+esc(w.zmieniono):""}</span></div><span><button type="button" class="ghost" data-wed="${i}">Edytuj</button> <button type="button" class="ghost" data-wdel="${esc(w.id)}">Usuń</button></span></li>`).join(""):`<li class="empty">Brak ostrzeżeń.</li>`}
