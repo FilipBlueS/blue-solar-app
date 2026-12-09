@@ -46,6 +46,7 @@ const SH = {
   czw:   {name:"Czystość – wykonane", cols:["id","Salon","Data","Nr","Pracownica","Godzina"]},
   kpr:   {name:"Karty pracy", cols:["id","Pracownica","Miesiąc","Status studentki/ucznia","Stawka","Zaliczki","poprawki godzin (nie edytuj)","Zapisano"]},
   roz:   {name:"Różnice do wyjaśnienia", cols:["id","Salon","Data","Rodzaj","Kasa","Powinno być","Policzone","Różnica","Zgłosiła","Dotyczy zmiany","Pracownica tej zmiany","Przyczyna","Status","Przypisano do","Rozstrzygnął","Kiedy","dane (nie edytuj)","Historia"]},
+  ostrz: {name:"Ostrzeżenia", cols:["id","Dodano","Autor","Pracownica","Treść","Ważne do","Zmieniono"]},
   dok:   {name:"Dokumenty pracownic", cols:["id","Dodano","Pracownica","Tytuł","Opis","Plik (id)","Nazwa pliku","Wymaga podpisu","Otwarto","Podpisano","Podpis (id pliku)","Skrót SHA-256 dokumentu"]}
 };
 
@@ -700,6 +701,35 @@ function usunOgloszenie(token, id) {
   return ogloszeniaBiuro(token);
 }
 
+/* ================= OSTRZEŻENIA (Filip 2026-12-09) =================
+   Biuro (szef i menager) dodaje ostrzeżenie dla pracownicy, może je poprawić i wybrać, po ilu dniach zniknie.
+   Pracownica widzi swoje aktywne ostrzeżenia w panelu, bez możliwości edycji. */
+const OSTRZ_DNI = [7, 14, 30, 90, 180, 365];
+function ostrzWiersz_(r) { return {id: r[0], dodano: r[1], autor: r[2], imie: r[3], tresc: r[4], wazneDo: r[5], zmieniono: r[6], aktywne: !r[5] || r[5] >= today()}; }
+function ostrzezeniaBiuro(token) { wymagajSzefa_(sesja_(token)); return rows_('ostrz').filter(r => r[0]).map(ostrzWiersz_).reverse(); }
+function mojeOstrzezenia_(imie) { const t = today(); return rows_('ostrz').filter(r => r[0] && r[3] === imie && (!r[5] || r[5] >= t)).map(r => ({dodano: r[1].slice(0, 10), tresc: r[4], wazneDo: r[5]})).reverse(); }
+function zapiszOstrzezenie(token, o) {
+  const s = sesja_(token); wymagajSzefa_(s); o = o || {};
+  const imie = String(o.imie || '').trim(), tresc = String(o.tresc || '').trim().slice(0, 2000);
+  if (!imie || !rows_('prac').some(r => r[0] === imie)) throw new Error('Wybierz pracownicę.');
+  if (!tresc) throw new Error('Wpisz treść ostrzeżenia.');
+  const dni = Math.round(num(o.dni));
+  if (dni && OSTRZ_DNI.indexOf(dni) < 0) throw new Error('Wybierz, po jakim czasie ostrzeżenie zniknie.');
+  return withLock_(() => {
+    const all = rows_('ostrz'), i = o.id ? all.findIndex(r => r[0] === o.id) : -1;
+    if (o.id && i < 0) throw new Error('Nie ma już tego ostrzeżenia.');
+    const dodano = i >= 0 ? all[i][1] : teraz().slice(0, 16), od = new Date(dodano.slice(0, 10) + 'T12:00:00');
+    const wazneDo = dni ? ymd(new Date(od.getTime() + dni * 864e5)) : '';
+    const row = [i >= 0 ? all[i][0] : Utilities.getUuid().slice(0, 12), dodano, i >= 0 ? all[i][2] : s.imie, imie, tresc, wazneDo, i >= 0 ? teraz().slice(0, 16) + ' (' + s.imie + ')' : ''];
+    if (i >= 0) sheet_('ostrz').getRange(i + 2, 1, 1, row.length).setValues([row]); else sheet_('ostrz').appendRow(row);
+    return ostrzezeniaBiuro(token);
+  });
+}
+function usunOstrzezenie(token, id) {
+  wymagajSzefa_(sesja_(token)); withLock_(() => { const i = rows_('ostrz').findIndex(r => r[0] === id); if (i >= 0) sheet_('ostrz').deleteRow(i + 2); });
+  return ostrzezeniaBiuro(token);
+}
+
 /* ================= CO ZROBIŁAM DODATKOWO ================= */
 function dodatkowe(token) { const s = sesja_(token); return rows_('dod').filter(r => r[0] && r[3] === s.imie).map(r => ({id: r[0], data: r[1], salon: r[2], opis: r[4], zdjecia: num(r[6]), filmiki: num(r[7])})).reverse().slice(0, 30); }
 /* licznik social media (Filip 2026-12-08): ile zdjęć i filmików ktoś dodał; liczy się do rankingu */
@@ -726,7 +756,7 @@ function mojPanel(token) {
   const s = sesja_(token); if (s.szef) throw new Error('To panel pracownicy.');
   const karty = wszystkieKarty_(ostatnie_()).filter(c => c.pracownica === s.imie).sort((a, b) => a.data < b.data ? 1 : -1).slice(0, 20);
   const ok = w => !w || !w.porownanie ? null : !w.zle.length;
-  return {imie: s.imie, salon: s.salon, ogloszenia: ogloszenia(token, ''), dodatkowe: dodatkowe(token), dokumenty: mojeDok(token).filter(d => d.podpis && !d.podpisano).length,
+  return {imie: s.imie, salon: s.salon, ogloszenia: ogloszenia(token, ''), ostrzezenia: mojeOstrzezenia_(s.imie), dodatkowe: dodatkowe(token), dokumenty: mojeDok(token).filter(d => d.podpis && !d.podpisano).length,
     zmiany: karty.map(c => ({data: c.data, salon: c.salon, status: c.status, otwarcie: ok(werdykt_(c, 'open', false)), zamkniecie: c.status === 'zamknieta' ? ok(werdykt_(c, 'close', false)) : null}))};
 }
 
