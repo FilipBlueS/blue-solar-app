@@ -346,6 +346,7 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
     <button type="button" data-m="dy" aria-pressed="false">Grafik dyspozycyjności</button>
     <button type="button" data-m="aw" aria-pressed="false">Usterki</button>
     <button type="button" data-m="kpr" aria-pressed="false" data-wonly>Karta pracy</button>
+    <button type="button" data-m="os" aria-pressed="false" data-wonly>Ostrzeżenia<span class="cnt" id="osBadge" hidden></span></button>
   </div>
 
   <!-- KARTA DZIENNA -->
@@ -551,10 +552,14 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
   <div id="m-kpr" hidden>
     <section id="kprBox"></section>
   </div>
+  <!-- OSTRZEŻENIA (Filip 2026-12-09: osobna zakładka w panelu, zawsze widoczna) -->
+  <div id="m-os" hidden>
+    <section id="pnOstrzSec" style="max-width:720px"><h2>Ostrzeżenia <span class="note" id="pnOstrzIle"></span></h2><p class="hint">Od biura. Znikają same po podanym terminie.</p><ul class="dlist" id="pnOstrz"></ul></section>
+    <p class="msg" id="osMsg" role="status"></p>
+  </div>
   <!-- MÓJ PANEL (pracownica bez salonu) -->
   <div id="m-pn" hidden>
     <div class="docs">
-      <section id="pnOstrzSec"><h2>Ostrzeżenia <span class="note" id="pnOstrzIle"></span></h2><p class="hint">Od biura. Znikają same po podanym terminie.</p><ul class="dlist" id="pnOstrz"></ul></section>
       <section><h2>Ogłoszenia</h2><div id="pnOgl"></div></section>
       <section><h2>Moje ostatnie zmiany</h2><p class="hint">Czy kasa zgadzała się na otwarciu i zamknięciu.</p><ul class="dlist" id="pnZm"></ul></section>
     </div>
@@ -922,12 +927,12 @@ function enterSalon(){$("kdData").value=B.dzis;$("kpData").value=B.dzis;kp.karta
 
 function renderSalon(){const o=!!ses?.szef,pn=!!ses?.panel;$("sName").textContent=pn?"Mój panel":cur;
  $("sEyebrow").textContent=o?"Podgląd salonu":pn?ses.imie:"Salon";$("sDate").textContent=o?"":dlugo(B.dzis);$("sBack").hidden=!o;
- const allowed=o?["kd","kp","gc","aw"]:pn?["pn","gp","dy","kpr","dd","md"]:["gc","kd","kp","gp","aw"]/* Filip 2026-12-08: „Co zrobiłam dodatkowo”, karta pracy, dyspozycyjność i dokumenty tylko w panelu pracownicy */;if(!allowed.includes(mod))mod=allowed[0];
+ const allowed=o?["kd","kp","gc","aw"]:pn?["pn","gp","dy","kpr","dd","md","os"]:["gc","kd","kp","gp","aw"]/* Filip 2026-12-08: „Co zrobiłam dodatkowo”, karta pracy, dyspozycyjność i dokumenty tylko w panelu pracownicy */;if(!allowed.includes(mod))mod=allowed[0];
  {const mb=q=>document.querySelector('#mods [data-m="'+q+'"]');mb("gp").textContent=pn?"Grafik pracy":"Grafik";
   /* Filip 2026-12-09: w panelu dwie osobne zakładki obok siebie, zaraz po „Mój panel” */
   if(pn){mb("pn").after(mb("gp"));mb("gp").after(mb("dy"))}else{mb("gc").after(mb("gp"));mb("aw").before(mb("gp"))}}document.querySelectorAll("#mods button").forEach(b=>{b.hidden=!allowed.includes(b.dataset.m);b.setAttribute("aria-pressed",b.dataset.m===mod)});
- ["kd","kp","md","gp","dy","gc","pn","dd","aw","kpr"].forEach(m=>$("m-"+m).hidden=m!==mod);$("bar").hidden=mod!=="kd";
- if(mod==="kd")loadDay();if(mod==="kp")kpLoad();if(mod==="md")mdLoad();if(mod==="pn")pnLoad();if(mod==="dd")ddLoad();if(mod==="gc")zdLoad();if(mod==="gp")gpLoad();if(mod==="dy"){if(!$("dyMies").value)$("dyMies").value=nextM(B.dzis.slice(0,7));dyLoad()}if(mod==="aw")awLoad();if(mod==="kpr")kprLoad($("kprBox"),"");
+ ["kd","kp","md","gp","dy","gc","pn","dd","aw","kpr","os"].forEach(m=>$("m-"+m).hidden=m!==mod);$("bar").hidden=mod!=="kd";
+ if(mod==="kd")loadDay();if(mod==="kp")kpLoad();if(mod==="md")mdLoad();if(mod==="pn")pnLoad();if(mod==="os")osLoad();if(mod==="dd")ddLoad();if(mod==="gc")zdLoad();if(mod==="gp")gpLoad();if(mod==="dy"){if(!$("dyMies").value)$("dyMies").value=nextM(B.dzis.slice(0,7));dyLoad()}if(mod==="aw")awLoad();if(mod==="kpr")kprLoad($("kprBox"),"");
  if(o)$("oglBox").innerHTML="";else if(mod!=="pn")oglLoad();else oglDraw()}
 
 /* ========== KARTA DZIENNA ========== */
@@ -1233,7 +1238,9 @@ function oglDraw(){$("oglBox").innerHTML=mod==="pn"||ses?.szef?"":OGL.filter(o=>
 async function oglRead(id){try{OGL=await api("przeczytaj",ses.token,id,cur||"");oglDraw()}catch(e){}}
 
 /* ========== MÓJ PANEL ========== */
-async function pnLoad(){$("pnMsg").textContent="Wczytuję…";try{const d=await api("mojPanel",ses.token);OGL=d.ogloszenia;oglDraw();const W=d.ostrzezenia||[];$("pnOstrzIle").textContent=W.length+"/3";$("pnOstrz").innerHTML=(W.length>=3?`<li style="display:block;background:#fde8e8;border-left:4px solid #c0392b"><b>Masz 3 ostrzeżenia.</b> Skontaktuj się z biurem.</li>`:W.length===2?`<li style="display:block;background:#fff4e0;border-left:4px solid #e67e22"><b>Masz 2 ostrzeżenia – to ostatnia szansa.</b> Trzecie ostrzeżenie oznacza zakończenie współpracy.</li>`:"")+W.map(w=>`<li><div><b style="white-space:pre-wrap">Ostrzeżenie ${w.nr}/3: ${esc(w.tresc)}</b><span class="note">${esc(w.dodano.split("-").reverse().join("."))}${w.wazneDo?" · zniknie po "+esc(w.wazneDo.split("-").reverse().join(".")):""}</span></div></li>`).join("")+(W.length?"":`<li class="empty">Brak ostrzeżeń. Tak trzymaj!</li>`);
+function osDraw(W){W=W||[];$("osBadge").textContent=W.length;$("osBadge").hidden=!W.length;$("pnOstrzIle").textContent=W.length+"/3";$("pnOstrz").innerHTML=(W.length>=3?`<li style="display:block;background:#fde8e8;border-left:4px solid #c0392b"><b>Masz 3 ostrzeżenia.</b> Skontaktuj się z biurem.</li>`:W.length===2?`<li style="display:block;background:#fff4e0;border-left:4px solid #e67e22"><b>Masz 2 ostrzeżenia – to ostatnia szansa.</b> Trzecie ostrzeżenie oznacza zakończenie współpracy.</li>`:"")+W.map(w=>`<li><div><b style="white-space:pre-wrap">Ostrzeżenie ${w.nr}/3: ${esc(w.tresc)}</b><span class="note">${esc(w.dodano.split("-").reverse().join("."))}${w.wazneDo?" · zniknie po "+esc(w.wazneDo.split("-").reverse().join(".")):""}</span></div></li>`).join("")+(W.length?"":`<li class="empty">Brak ostrzeżeń. Tak trzymaj!</li>`);}
+async function osLoad(){$("osMsg").textContent="Wczytuję…";try{const d=await api("mojPanel",ses.token);osDraw(d.ostrzezenia);$("osMsg").textContent=""}catch(e){$("osMsg").textContent=e.message}}
+async function pnLoad(){$("pnMsg").textContent="Wczytuję…";try{const d=await api("mojPanel",ses.token);OGL=d.ogloszenia;oglDraw();osDraw(d.ostrzezenia);
  const ic=v=>v===null?`<span class="chip">–</span>`:v?`<span class="chip ok">✓ zgadza się</span>`:`<span class="chip bad">✗ nie zgadza się</span>`;
  $("pnZm").innerHTML=d.zmiany.length?d.zmiany.map(z=>`<li><div><b>${esc(dlugo(z.data))}</b><span class="note">${esc(z.salon)}</span></div><div class="note">Otwarcie ${ic(z.otwarcie)} · Zamknięcie ${ic(z.zamkniecie)}</div></li>`).join(""):`<li class="empty">Nie masz jeszcze zapisanych zmian.</li>`;
  $("mdBadge").textContent=d.dokumenty;$("mdBadge").hidden=!d.dokumenty;$("pnMsg").textContent=""}catch(e){$("pnMsg").textContent=e.message}}
