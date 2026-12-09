@@ -554,7 +554,7 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
   <!-- MÓJ PANEL (pracownica bez salonu) -->
   <div id="m-pn" hidden>
     <div class="docs">
-      <section id="pnOstrzSec" hidden><h2>Ostrzeżenia</h2><p class="hint">Od biura. Znikną same po podanym terminie.</p><ul class="dlist" id="pnOstrz"></ul></section>
+      <section id="pnOstrzSec"><h2>Ostrzeżenia <span class="note" id="pnOstrzIle"></span></h2><p class="hint">Od biura. Znikają same po podanym terminie.</p><ul class="dlist" id="pnOstrz"></ul></section>
       <section><h2>Ogłoszenia</h2><div id="pnOgl"></div></section>
       <section><h2>Moje ostatnie zmiany</h2><p class="hint">Czy kasa zgadzała się na otwarciu i zamknięciu.</p><ul class="dlist" id="pnZm"></ul></section>
     </div>
@@ -1233,7 +1233,7 @@ function oglDraw(){$("oglBox").innerHTML=mod==="pn"||ses?.szef?"":OGL.filter(o=>
 async function oglRead(id){try{OGL=await api("przeczytaj",ses.token,id,cur||"");oglDraw()}catch(e){}}
 
 /* ========== MÓJ PANEL ========== */
-async function pnLoad(){$("pnMsg").textContent="Wczytuję…";try{const d=await api("mojPanel",ses.token);OGL=d.ogloszenia;oglDraw();const W=d.ostrzezenia||[];$("pnOstrzSec").hidden=!W.length;$("pnOstrz").innerHTML=(W.length>=3?`<li style="display:block;background:#fde8e8;border-left:4px solid #c0392b"><b>Masz 3 ostrzeżenia.</b> Skontaktuj się z biurem.</li>`:W.length===2?`<li style="display:block;background:#fff4e0;border-left:4px solid #e67e22"><b>Masz 2 ostrzeżenia – to ostatnia szansa.</b> Trzecie ostrzeżenie oznacza zakończenie współpracy.</li>`:"")+W.map(w=>`<li><div><b style="white-space:pre-wrap">Ostrzeżenie ${w.nr}/3: ${esc(w.tresc)}</b><span class="note">${esc(w.dodano.split("-").reverse().join("."))}${w.wazneDo?" · zniknie po "+esc(w.wazneDo.split("-").reverse().join(".")):""}</span></div></li>`).join("");
+async function pnLoad(){$("pnMsg").textContent="Wczytuję…";try{const d=await api("mojPanel",ses.token);OGL=d.ogloszenia;oglDraw();const W=d.ostrzezenia||[];$("pnOstrzIle").textContent=W.length+"/3";$("pnOstrz").innerHTML=(W.length>=3?`<li style="display:block;background:#fde8e8;border-left:4px solid #c0392b"><b>Masz 3 ostrzeżenia.</b> Skontaktuj się z biurem.</li>`:W.length===2?`<li style="display:block;background:#fff4e0;border-left:4px solid #e67e22"><b>Masz 2 ostrzeżenia – to ostatnia szansa.</b> Trzecie ostrzeżenie oznacza zakończenie współpracy.</li>`:"")+W.map(w=>`<li><div><b style="white-space:pre-wrap">Ostrzeżenie ${w.nr}/3: ${esc(w.tresc)}</b><span class="note">${esc(w.dodano.split("-").reverse().join("."))}${w.wazneDo?" · zniknie po "+esc(w.wazneDo.split("-").reverse().join(".")):""}</span></div></li>`).join("")+(W.length?"":`<li class="empty">Brak ostrzeżeń. Tak trzymaj!</li>`);
  const ic=v=>v===null?`<span class="chip">–</span>`:v?`<span class="chip ok">✓ zgadza się</span>`:`<span class="chip bad">✗ nie zgadza się</span>`;
  $("pnZm").innerHTML=d.zmiany.length?d.zmiany.map(z=>`<li><div><b>${esc(dlugo(z.data))}</b><span class="note">${esc(z.salon)}</span></div><div class="note">Otwarcie ${ic(z.otwarcie)} · Zamknięcie ${ic(z.zamkniecie)}</div></li>`).join(""):`<li class="empty">Nie masz jeszcze zapisanych zmian.</li>`;
  $("mdBadge").textContent=d.dokumenty;$("mdBadge").hidden=!d.dokumenty;$("pnMsg").textContent=""}catch(e){$("pnMsg").textContent=e.message}}
