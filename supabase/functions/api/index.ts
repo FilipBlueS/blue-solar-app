@@ -95,6 +95,11 @@ async function admin(b: any): Promise<Response> {
         for (const r of rows) (arkusze[r.arkusz] ||= []).push(r.w);
         return Response.json({ arkusze, czas: new Date().toISOString() });
       }
+      case "przelacz": await sql`insert into kv (klucz, wartosc) values ('p:SUPA_AKTYWNE', '1') on conflict (klucz) do update set wartosc = '1'`; return Response.json({ ok: true });
+      case "eksportProsba": {
+        const [r] = await sql`delete from kv where klucz = 'p:EKSPORT_PROSBA' returning wartosc`;
+        return Response.json({ prosba: r ? JSON.parse(r.wartosc) : null });
+      }
       case "cron": return Response.json({ wynik: await wywolaj(db, String(b.fn), [], true) });
       default: return Response.json({ blad: "Nieznana akcja." }, { status: 400 });
     }

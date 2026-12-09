@@ -8,10 +8,19 @@ const head = `// WYGENEROWANE z zrodlo/Kod.gs przez narzedzia/zbuduj-kod.mjs –
 import { SpreadsheetApp, CacheService, PropertiesService, LockService, Utilities, DriveApp, MailApp, Session, ScriptApp, HtmlService, Logger } from "./shim.js";
 `;
 const tail = `
+/* Rozpiski na Dysku robi skrypt Google (most Supabase.gs) – tu tylko zlecenie. */
+function eksportSupabase_(token, salonN, y) {
+  wymagajWlasciciela_(sesja_(token));
+  if (salonN !== '*') salon(salonN);
+  const pr = PropertiesService.getScriptProperties();
+  if (pr.getProperty('SUPA_AKTYWNE') !== '1') throw new Error('W wersji testowej rozpiski na Dysku robi jeszcze stara aplikacja. Po przełączeniu ten przycisk zadziała tutaj.');
+  pr.setProperty('EKSPORT_PROSBA', JSON.stringify({salon: salonN, y: +y, kiedy: teraz()}));
+  throw new Error('Zlecone. Rozpiska odświeży się na Dysku w ciągu 5 minut, a link przyjdzie do Ciebie mailem.');
+}
 export const __SH = SH;
 export const __cron = { sprawdzZamkniecia };
 export function __reset() { _rows = {}; _hdrOk = null; for (const k in _hdr) delete _hdr[k]; _karty = null; _kartyOd = ''; _rozM = null; }
-export const __fns = { ${fns.map(f => f).join(", ")} };
+export const __fns = { ${fns.map(f => f === "eksport" ? "eksport: eksportSupabase_" : f).join(", ")} };
 `;
 writeFileSync(new URL("../supabase/functions/api/kod.js", import.meta.url), head + src + tail);
 console.log("funkcje publiczne:", fns.length);

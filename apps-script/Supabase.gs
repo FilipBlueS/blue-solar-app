@@ -53,6 +53,7 @@ function supaUstaw() {
 /* co 5 minut: maile z nowej aplikacji wychodzą z tego konta Gmail; po przełączeniu także przypomnienie o 21:00 */
 function supaCo5min() {
   if (supaAktywne_()) { const h = +Utilities.formatDate(new Date(), TZ, 'H'); if (h >= 21 && h < 23) supa_({akcja: 'cron', fn: 'sprawdzZamkniecia'}); }
+  if (supaAktywne_()) supaRozpiski_();
   const m = supa_({akcja: 'maile'}).maile || [];
   if (!m.length) return;
   const wyniki = m.map(x => { try { MailApp.sendEmail(x.do_kogo, x.temat, x.tresc); return {id: x.id}; } catch (e) { return {id: x.id, blad: String(e.message || e).slice(0, 300)}; } });
@@ -67,6 +68,17 @@ function supaNoc() {
   const pliki = []; const fi = f.getFiles(); while (fi.hasNext()) pliki.push(fi.next());
   pliki.sort((a, b) => b.getDateCreated() - a.getDateCreated()).slice(30).forEach(p => p.setTrashed(true));
   if (supaAktywne_()) supaLustro_(z.arkusze || {});
+}
+/* przycisk „Odśwież rozpiskę” w nowej aplikacji: dane z nowej bazy -> arkusze -> rozpiska na Dysku -> mail z linkami do szefa */
+function supaRozpiski_() {
+  const p = supa_({akcja: 'eksportProsba'}).prosba; if (!p) return;
+  supaLustro_(supa_({akcja: 'zrzut'}).arkusze || {});
+  _rows = {}; const karty = wszystkieKarty_(), popr = poprawki_();
+  const list = p.salon === '*' ? SALONY : SALONY.filter(S0 => S0.n === p.salon);
+  const linki = list.map(S0 => { const ss = zbudujRozpiske_(S0, p.y, karty, popr); return S0.n + ': ' + ss.getUrl(); });
+  const to = biuroLista_().filter(r => rola(r[1]) === 'szef' && String(r[4] || '').indexOf('@') > 0).map(r => String(r[4]).trim());
+  if (!to.length) to.push(Session.getEffectiveUser().getEmail());
+  MailApp.sendEmail(to.join(','), 'Blue Solar: rozpiski ' + p.y + ' odświeżone', 'Rozpiski są gotowe na Dysku:\n\n' + linki.join('\n'));
 }
 function supaLustro_(arkusze) {
   withLock_(() => {
@@ -83,6 +95,7 @@ function supaLustro_(arkusze) {
 function supaPrzelacz() {
   supaEksport(); // ostatnia, świeża kopia danych
   PropertiesService.getScriptProperties().setProperty('SUPA_AKTYWNE', '1');
+  supa_({akcja: 'przelacz'});
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'sprawdzZamkniecia').forEach(t => ScriptApp.deleteTrigger(t));
   supaUstaw();
   Logger.log('Przełączone: nowa aplikacja jest główna.');
