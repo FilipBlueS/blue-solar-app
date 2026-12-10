@@ -1,0 +1,16 @@
+import { wywolaj } from "../supabase/functions/api/silnik.js";
+import { bazaWPamieci } from "./pamiec.js";
+const db = bazaWPamieci();
+const call = async (fn, ...a) => { try { return await wywolaj(db, fn, a); } catch (e) { return { BLAD: e.message }; } };
+const B = await call("start"); const sal = B.salony[1].n;
+const t = (await call("zalogujBiuro", "Szef", "0000")).token;
+await call("zapiszPracownice", t, { imie: "Ania", pin: "482915", salon: sal });
+const a = (await call("zaloguj", sal, "Ania", "482915")).token;
+const z = { "kasa 1": 0, "kasa 2": 0, "kasetka": 0 };
+console.log("otwórz:", (await call("zapiszKarte", a, sal, "", "otworz", { otwarcie: z, sejfOtwarcie: z, kartyStan: {} })).status);
+let d = await call("zapiszKarte", a, sal, "", "zapisz", { napoje: [{ nazwa: "woda", kwota: "5" }, { nazwa: "cola", kwota: "7.5" }], fiskalna: { bar: "999" } });
+console.log("napoje:", JSON.stringify(d.napoje), "bar:", d.fiskalna.bar);
+d = await call("zapiszKarte", a, sal, "", "zapisz", { kosmetyki: [] });
+console.log("bez napoje w payload zostają:", JSON.stringify(d.napoje), d.fiskalna.bar);
+d = await call("zapiszKarte", a, sal, "", "zapisz", { napoje: [], fiskalna: { bar: "" } });
+console.log("usunięte:", JSON.stringify(d.napoje), d.fiskalna.bar);

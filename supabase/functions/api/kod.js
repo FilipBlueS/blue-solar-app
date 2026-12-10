@@ -550,7 +550,7 @@ function dzien(token, salonN, data) {
   const karty = wszystkieKarty_(data < ostatnie_() ? ymd(new Date(new Date(data + 'T12:00:00').getTime() - 120 * 864e5)) : ostatnie_()), c = karty.find(k => k.salon === salonN && k.data === data);
   const out = {data: data, szef: s.szef};
   if (!c) return Object.assign(out, {status: 'nowa', kartyDoSprawdzenia: kartyDoSprawdzenia_(salonN, data)});
-  Object.assign(out, {status: c.status, klienci: c.klienci, osoby: c.osoby, obrot: c.obrot, perfumy: c.perfumy, kartaOpalanie: c.kartaOpalanie, terminal: c.terminal, kasaFiskalna: c.kasaFiskalna === undefined ? null : c.kasaFiskalna, sumy: {kartaRazem: c.sumy.kartaRazem, terminalRoznica: c.sumy.terminalRoznica}, kosmetyki: c.kosmetyki, awarie: c.awarie, wplatyWyplaty: c.wplatyWyplaty, przeniesienia: c.przeniesienia || [], uwagi: c.uwagi, sejf: sejfObj_(c.sejf), sejfOtwarcie: sejfObj_(c.sejfOtwarcie), fiskalna: c.fiskalna, otwarcieGodzina: c.otwarcieGodzina, otwarcie: c.otwarcie});
+  Object.assign(out, {status: c.status, klienci: c.klienci, osoby: c.osoby, obrot: c.obrot, perfumy: c.perfumy, napoje: c.napoje || [], kartaOpalanie: c.kartaOpalanie, terminal: c.terminal, kasaFiskalna: c.kasaFiskalna === undefined ? null : c.kasaFiskalna, sumy: {kartaRazem: c.sumy.kartaRazem, terminalRoznica: c.sumy.terminalRoznica}, kosmetyki: c.kosmetyki, awarie: c.awarie, wplatyWyplaty: c.wplatyWyplaty, przeniesienia: c.przeniesienia || [], uwagi: c.uwagi, sejf: sejfObj_(c.sejf), sejfOtwarcie: sejfObj_(c.sejfOtwarcie), fiskalna: c.fiskalna, otwarcieGodzina: c.otwarcieGodzina, otwarcie: c.otwarcie});
   if (c.status !== 'nowa') out.wOtwarcie = werdykt_(c, 'open', s.szef);
   if (c.status === 'zamknieta' && c.policzone && KASY.some(k => has(c.policzone[k]))) { out.policzone = c.policzone; out.wZamkniecie = werdykt_(c, 'close', s.szef); }
   if (s.szef) { const pv = ostatniaZamknieta_(karty, salonN, data); out.porownanoZ = pv ? pv.data : null; }
@@ -586,6 +586,10 @@ function zapiszKarte(token, salonN, data, akcja, p) {
     };
     /* Filip 2026-12-07: kasę sterowników, zakup karty i doładowania wpisuje tylko szef (pracownica wpisuje napoje) */
     FISK.forEach(k => c.fiskalna[k] = !s.szef && k !== 'bar' ? (stara && stara.fiskalna ? stara.fiskalna[k] : null) : (p.fiskalna && has(p.fiskalna[k]) ? num(p.fiskalna[k]) : null));
+    /* Filip 2026-12-10: napoje dodaje się na bieżąco jak kosmetyki; suma trafia do „Napoje” (rozpiska dzienna) */
+    if (Array.isArray(p.napoje)) c.napoje = p.napoje.filter(r => r && (r.nazwa || has(r.kwota))).map(r => ({nazwa: String(r.nazwa || '').slice(0, 100), kwota: num(r.kwota)}));
+    else if (stara && stara.napoje) c.napoje = stara.napoje;
+    if (c.napoje && c.napoje.length) c.fiskalna.bar = r2(c.napoje.reduce((t, r) => t + r.kwota, 0));
     KASY.forEach(k => { c.osoby[k] = p.osoby && has(p.osoby[k]) ? num(p.osoby[k]) : null; });
     c.klienci = KASY.some(k => c.osoby[k] !== null) ? KASY.reduce((t, k) => t + num(c.osoby[k]), 0) : num(p.klienci);
     if (akcja === 'otworz') {
@@ -1113,7 +1117,7 @@ function zglosUsterke(token, salonN, o) {
   const kat = AW_KAT.indexOf(o.kategoria) >= 0 ? o.kategoria : 'Inne', pr = AW_PRIO.indexOf(o.priorytet) >= 0 ? o.priorytet : 'Średni';
   const id = Utilities.getUuid().slice(0, 12);
   withLock_(() => upsert_('aw', id, [id, salonN, today(), String(o.stanowisko || '').slice(0, 40), opis, kat, pr, 'Zgłoszony', '', '', '', '', s.imie, teraz()]));
-  if (pr === 'Krytyczny') powiadom_('Krytyczna usterka w ' + salonN + ': ' + opis.slice(0, 120) + ' (zgłosiła ' + s.imie + ')');
+  if (pr === 'Krytyczny') powiadom_('Krytyczna awaria w ' + salonN + ': ' + opis.slice(0, 120) + ' (zgłosiła ' + s.imie + ')');
   return usterki(token, salonN);
 }
 function zmienUsterke(token, id, o) {

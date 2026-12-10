@@ -155,6 +155,7 @@ body.boss .tabs button[aria-pressed=true]{background:var(--boss)}
 .tabs button small{font-weight:400;opacity:.7;margin-left:4px}
 .kd{display:grid;gap:20px}
 @media(min-width:900px){.kd{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}.side{position:sticky;top:84px}}
+.done{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:8px 0;border-radius:12px;background:#e9f7ef;border:1px solid #b7e1c7}.done .t{flex:1;min-width:0}.done .t b{color:#1e7b45}.done.nowy{animation:dodano 1.6s ease-out}@keyframes dodano{0%{background:#9be3b4}100%{background:#e9f7ef}}.okbtn{grid-column:1/-1;min-height:46px;border-radius:12px;border:0;background:#1e7b45;color:#fff;font-weight:700;font-size:16px;cursor:pointer}.flash{color:#1e7b45;font-weight:700;margin:6px 0 0;min-height:1.2em}
 .row{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr)) 44px;padding:12px 0;border-top:1px solid var(--line)}
 .row .wide{grid-column:1/3}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:44px}
@@ -267,11 +268,12 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
     <button type="button" data-v="prz" aria-pressed="true">Salony</button>
     <button type="button" data-v="dok" aria-pressed="false" id="navRozp">Rozpiski</button>
     <button type="button" data-v="graf" aria-pressed="false">Grafiki</button>
-    <button type="button" data-v="aw" aria-pressed="false">Usterki</button>
+    <button type="button" data-v="aw" aria-pressed="false">Awarie</button>
     <button type="button" data-v="kpr" aria-pressed="false">Karty pracy</button>
     <button type="button" data-v="rank" aria-pressed="false" id="navRank">Ranking</button>
     <button type="button" data-v="pdok" aria-pressed="false">Dokumenty pracownic</button>
     <button type="button" data-v="prac" aria-pressed="false">Pracownice</button>
+    <button type="button" data-v="ostr" aria-pressed="false">Ostrzeżenia</button>
     <button type="button" data-v="ogl" aria-pressed="false">Ogłoszenia</button>
     <button type="button" data-v="skg" aria-pressed="false">Skargi i pytania<span class="cnt" id="skgBadge" hidden></span></button>
     <button type="button" data-v="biuro" aria-pressed="false">Biuro<span class="cnt" id="powBadge" hidden></span></button>
@@ -346,7 +348,7 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
     <button type="button" data-m="gc" aria-pressed="false">Zadania na dziś</button>
     <button type="button" data-m="gp" aria-pressed="false">Grafik</button>
     <button type="button" data-m="dy" aria-pressed="false">Grafik dyspozycyjności</button>
-    <button type="button" data-m="aw" aria-pressed="false">Usterki</button>
+    <button type="button" data-m="aw" aria-pressed="false">Awarie</button>
     <button type="button" data-m="kpr" aria-pressed="false" data-wonly>Karta pracy</button>
     <button type="button" data-m="os" aria-pressed="false" data-wonly>Ostrzeżenia<span class="cnt" id="osBadge" hidden></span></button>
     <button type="button" data-m="sk" aria-pressed="false" data-wonly>Skargi i pytania<span class="cnt" id="skBadge" hidden></span></button>
@@ -372,35 +374,42 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
         <h2>Kosmetyki</h2>
         <p class="hint">Każda sprzedaż osobno. Gotówka trafia do wybranej kasy.</p>
         <div id="kos"></div>
-        <button type="button" class="add" data-add="kos">+ Dodaj kosmetyk</button>
+        <button type="button" class="add" data-add="kos">+ Dodaj kosmetyk</button><p class="flash" id="fl_kos" role="status"></p>
         <div class="tot"><span>Gotówka <span class="num" id="kosG">0,00 zł</span></span><span>Karta <span class="num" id="kosK">0,00 zł</span></span></div>
       </section>
       <section>
         <h2>Perfumy</h2>
         <p class="hint">Każda sprzedaż osobno, tak jak kosmetyki.</p>
         <div id="per"></div>
-        <button type="button" class="add" data-add="per">+ Dodaj perfumy</button>
+        <button type="button" class="add" data-add="per">+ Dodaj perfumy</button><p class="flash" id="fl_per" role="status"></p>
         <div class="tot"><span>Gotówka <span class="num" id="perG">0,00 zł</span></span><span>Karta <span class="num" id="perK">0,00 zł</span></span></div>
+      </section>
+      <section>
+        <h2>Napoje</h2>
+        <p class="hint">Dodawaj na bieżąco, każdą sprzedaż osobno. Suma trafia do rozpiski dziennej jako „Napoje”.</p>
+        <div id="nap"></div>
+        <button type="button" class="add" data-add="nap">+ Dodaj napój</button><p class="flash" id="fl_nap" role="status"></p>
+        <div class="tot"><span>Razem</span><span class="num" id="napT">0,00 zł</span></div>
       </section>
       <section>
         <h2>Serwisy, awarie i wrzuty</h2>
         <p class="hint">Plus, gdy pobrałaś pieniądze od klientki (np. +23 zł, bo automat nie działał). Minus, gdy pieniądze wyszły z kasy (np. −2 zł wrzucone do automatu). Wpłaty od szefa i wypłaty wpisuj niżej, w „Wydatki i wpłaty”, nie tutaj.</p>
         <div id="aw"></div>
-        <button type="button" class="add" data-add="aw">+ Dodaj awarię lub wrzut</button>
+        <button type="button" class="add" data-add="aw">+ Dodaj awarię lub wrzut</button><p class="flash" id="fl_aw" role="status"></p>
         <div class="tot"><span>Razem</span><span class="num" id="awT">0,00 zł</span></div>
       </section>
       <section>
         <h2>Wydatki i wpłaty</h2>
         <p class="hint">Np. wpłata do kasy od szefowej, zakup środków czystości. Nie trafia do rozpiski, liczy się tylko w kasie. Przełożenie pieniędzy do sejfu wpisz niżej.</p>
         <div id="wp"></div>
-        <button type="button" class="add" data-add="wp">+ Dodaj wpłatę lub wypłatę</button>
+        <button type="button" class="add" data-add="wp">+ Dodaj wpłatę lub wypłatę</button><p class="flash" id="fl_wp" role="status"></p>
         <div class="tot"><span>Saldo</span><span class="num" id="wpT">0,00 zł</span></div>
       </section>
       <section>
         <h2>Przeniesienia między kasą a sejfem</h2>
         <p class="hint">Gdy przekładasz pieniądze z sejfu do kasy albo z kasy do sejfu. Na koniec zmiany i tak policz i wpisz, ile jest w każdej kasie i każdym sejfie.</p>
         <div id="ps"></div>
-        <button type="button" class="add" data-add="ps">+ Dodaj przeniesienie</button>
+        <button type="button" class="add" data-add="ps">+ Dodaj przeniesienie</button><p class="flash" id="fl_ps" role="status"></p>
       </section>
       <section>
         <h2>Płatności kartą</h2>
@@ -541,7 +550,7 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
   <div id="m-aw" hidden>
     <div class="docs">
       <section>
-        <h2>Zgłoś usterkę</h2>
+        <h2>Zgłoś awarię</h2>
         <p class="hint">Coś nie działa w salonie (lampa, łóżko, klimatyzacja, terminal)? Zgłoś tutaj.</p>
         <div class="g"><div><label for="awSt">Nr stanowiska / łóżka</label><input id="awSt" placeholder="np. 3"></div><div><label for="awKat">Kategoria</label><select id="awKat"></select></div><div><label for="awPr">Priorytet</label><select id="awPr"></select></div></div>
         <div class="fld"><label for="awOpis">Czego dotyczy problem</label><textarea id="awOpis" rows="2" placeholder="np. nie działa jedna lampa na twarz"></textarea></div>
@@ -669,6 +678,18 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
 </div>
 
 <!-- OGŁOSZENIA (Filip 2026-12-09: osobna zakładka, do salonu albo do wybranych osób) -->
+<div id="v-ostr" hidden>
+  <section id="wSec" style="max-width:820px">
+      <h2>Ostrzeżenia dla pracownic</h2>
+      <p class="hint">Pracownica widzi je w swoim panelu, bez możliwości zmiany. Zniknie samo po wybranym czasie. Najwyżej 3 na osobę: po drugim pracownica widzi „ostatnia szansa”, trzecie oznacza zwolnienie.</p>
+      <input type="hidden" id="wId">
+      <div class="g"><div><label for="wImie">Pracownica</label><select id="wImie"></select></div><div><label for="wDni">Zniknie po</label><select id="wDni"><option value="7">7 dniach</option><option value="14">14 dniach</option><option value="30" selected>30 dniach</option><option value="90">3 miesiącach</option><option value="180">6 miesiącach</option><option value="365">roku</option><option value="0">nie znika (usuwasz ręcznie)</option></select></div></div>
+      <div class="fld"><label for="wTresc">Treść</label><textarea id="wTresc" rows="3" placeholder="np. Spóźnienie na otwarcie salonu 05.12"></textarea></div>
+      <button type="button" class="save dark" id="wAdd">Zapisz ostrzeżenie</button> <button type="button" class="ghost" id="wCancel" hidden>Anuluj edycję</button>
+      <p class="msg" id="wMsg" role="status"></p>
+      <ul class="dlist" id="wList"></ul>
+    </section>
+</div>
 <div id="v-skg" hidden>
   <section style="max-width:820px"><h2>Skargi i pytania od pracownic</h2>
     <p class="hint">Anonimowe wiadomości nie pokazują imienia. Możesz odpowiedzieć każdej – odpowiedź trafi do panelu osoby, która napisała.</p>
@@ -705,16 +726,7 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
     <p class="msg" id="rozMsg" role="status"></p>
   </section>
   <section id="lukiSec" hidden style="margin-bottom:20px"><h2>Luki w grafiku w najbliższym tygodniu</h2><p class="hint">Dni bez nikogo w grafiku. Ułóż je w zakładce „Grafiki”.</p><ul class="dlist" id="lukiList"></ul></section>
-  <section id="wSec" style="margin-bottom:20px">
-      <h2>Ostrzeżenia dla pracownic</h2>
-      <p class="hint">Pracownica widzi je w swoim panelu, bez możliwości zmiany. Zniknie samo po wybranym czasie. Najwyżej 3 na osobę: po drugim pracownica widzi „ostatnia szansa”, trzecie oznacza zwolnienie.</p>
-      <input type="hidden" id="wId">
-      <div class="g"><div><label for="wImie">Pracownica</label><select id="wImie"></select></div><div><label for="wDni">Zniknie po</label><select id="wDni"><option value="7">7 dniach</option><option value="14">14 dniach</option><option value="30" selected>30 dniach</option><option value="90">3 miesiącach</option><option value="180">6 miesiącach</option><option value="365">roku</option><option value="0">nie znika (usuwasz ręcznie)</option></select></div></div>
-      <div class="fld"><label for="wTresc">Treść</label><textarea id="wTresc" rows="3" placeholder="np. Spóźnienie na otwarcie salonu 05.12"></textarea></div>
-      <button type="button" class="save dark" id="wAdd">Zapisz ostrzeżenie</button> <button type="button" class="ghost" id="wCancel" hidden>Anuluj edycję</button>
-      <p class="msg" id="wMsg" role="status"></p>
-      <ul class="dlist" id="wList"></ul>
-    </section>
+
   <div class="docs">
     <div>
       <section id="powSec" hidden>
@@ -795,7 +807,7 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
 
 <!-- BIURO: USTERKI -->
 <div id="v-aw" hidden>
-  <h2>Usterki i awarie sprzętu</h2>
+  <h2>Awarie sprzętu</h2>
   <section><div class="scroll"><table id="awSum"></table></div></section>
   <div class="g" style="max-width:640px;margin:16px 0"><div><label for="awfS">Salon</label><select id="awfS"></select></div><div><label for="awfT">Status</label><select id="awfT"><option value="">Wszystkie nierozwiązane</option><option value="*">Wszystkie</option></select></div></div>
   <ul class="dlist" id="awBList"></ul>
@@ -901,11 +913,11 @@ const DNI=["niedziela","poniedziałek","wtorek","środa","czwartek","piątek","s
 const dlugo=d=>{const x=new Date(d+"T12:00:00");return `${DNI[x.getDay()]}, ${x.getDate()} ${MIESD[x.getMonth()]} ${x.getFullYear()}`};
 
 /* ---------- nawigacja ---------- */
-const VIEWS=["home","login","szef","prz","salon","dok","pdok","prac","biuro","ogl","skg","graf","aw","kpr","rank"];
+const VIEWS=["home","login","szef","prz","salon","dok","pdok","prac","biuro","ostr","ogl","skg","graf","aw","kpr","rank"];
 function show(v){if(typeof flush==="function")flush();view=v;VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);applyOwner();
  document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v||(v==="salon"&&b.dataset.v==="prz")));
  $("bar").hidden=!(v==="salon"&&mod==="kd");
- if(v==="home")renderHome();if(v==="prz")odswiezStart().then(renderTiles);if(v==="dok"){if(cur&&SN().includes(cur))$("dSalon").value=cur;renderDoc()}if(v==="pdok")pdLoad();if(v==="prac")loadStaff();if(v==="salon")renderSalon();if(v==="biuro")biuroLoad();if(v==="ogl")oglBLoad();if(v==="skg")skgLoad();if(v==="graf")grLoad();if(v==="aw")awbLoad();if(v==="kpr")kbLoad();if(v==="rank")rkLoad();if(v==="szef")renderB();if(ses?.szef&&wlasc())powBadgeLoad();window.scrollTo(0,0)}
+ if(v==="home")renderHome();if(v==="prz")odswiezStart().then(renderTiles);if(v==="dok"){if(cur&&SN().includes(cur))$("dSalon").value=cur;renderDoc()}if(v==="pdok")pdLoad();if(v==="prac")loadStaff();if(v==="salon")renderSalon();if(v==="biuro")biuroLoad();if(v==="ogl")oglBLoad();if(v==="ostr")ostrLoad();if(v==="skg")skgLoad();if(v==="graf")grLoad();if(v==="aw")awbLoad();if(v==="kpr")kbLoad();if(v==="rank")rkLoad();if(v==="szef")renderB();if(ses?.szef&&wlasc())powBadgeLoad();window.scrollTo(0,0)}
 const wlasc=()=>!!ses?.szef&&(ses.rola||"szef")==="szef";
 function applyOwner(){const o=!!ses?.szef;document.body.classList.toggle("boss",o);
  $("nav").hidden=!o;$("badge").hidden=!o;$("who").hidden=!ses;$("navRozp").hidden=!wlasc();$("navRank").hidden=!wlasc();$("badge").textContent=wlasc()?"PANEL SZEFA":"BIURO";
@@ -969,24 +981,37 @@ function renderSalon(){const o=!!ses?.szef,pn=!!ses?.panel;$("sName").textConten
  if(o)$("oglBox").innerHTML="";else if(mod!=="pn")oglLoad();else oglDraw()}
 
 /* ========== KARTA DZIENNA ========== */
-const S={kos:[],per:[],aw:[],wp:[],ps:[],open:{},sejfO:{},sejf:{},kst:{},ksList:[],count:{},fisk:{},osoby:{},obrot:{},status:"nowa",openAt:null,wO:null,wZ:null,por:null};
+const S={kos:[],per:[],nap:[],aw:[],wp:[],ps:[],open:{},sejfO:{},sejf:{},kst:{},ksList:[],count:{},fisk:{},osoby:{},obrot:{},status:"nowa",openAt:null,wO:null,wZ:null,por:null};
+/* Filip 2026-12-10: każdą pozycję zatwierdza się przyciskiem; po zatwierdzeniu widać zielony pasek „✓ Dodano”. */
+const ROW_NAZWA={kos:"kosmetyk",per:"perfumy",nap:"napój",aw:"awarię lub wrzut",wp:"wpis",ps:"przeniesienie"};
+function rowOpis(type,r){const kw=zl(num(r.kwota)),ks=r.plat==="Gotówka"||!r.plat?(r.kasa||"kasa 1"):"";
+ if(type==="kos"||type==="per")return `<b>✓ ${esc(r.nazwa||(type==="kos"?"Kosmetyk":"Perfumy"))}</b> · ${esc(kw)} · ${esc(r.plat)}${r.plat==="Gotówka"?" · "+esc(ks):""}${r.kor?" · korekta":""}`;
+ if(type==="nap")return `<b>✓ ${esc(r.nazwa||"Napoje")}</b> · ${esc(kw)}`;
+ if(type==="aw")return `<b>✓ ${esc(sz(num(r.kwota)))}</b>${r.kabina?" · kabina "+esc(r.kabina):""}${r.powod?" · "+esc(r.powod):""} · ${esc(r.kasa||"kasa 1")}`;
+ if(type==="wp")return `<b>✓ ${esc(r.typ)}</b> · ${esc(kw)}${r.powod?" · "+esc(r.powod):""} · ${esc(r.kasa||"kasa 1")}`;
+ return `<b>✓ ${r.kierunek==="do sejfu"?"Z kasy do sejfu":"Z sejfu do kasy"}</b> · ${esc(kw)} · ${esc(r.kasa||"kasa 1")}`}
 function rowHTML(type,r,i){
+ const ro=S.status==="zamknieta"&&!ses?.szef;
+ if(r.ok!==false||ro)return `<div class="done${r.nowy?" nowy":""}"><span class="t">${rowOpis(type,r)}</span>${ro?"":`<button type="button" class="linkbtn" data-edit="${type}" data-i="${i}">Zmień</button><button type="button" class="x" data-del="${type}" data-i="${i}" aria-label="Usuń">×</button>`}</div>`;
+ return rowHTMLed(type,r,i).replace(/<\/div>$/,`<button type="button" class="okbtn" data-ok="${type}" data-i="${i}">✓ Zatwierdź ${ROW_NAZWA[type]}</button></div>`)}
+function rowHTMLed(type,r,i){
  const k=`<select data-t="${type}" data-i="${i}" data-f="kasa" aria-label="Kasa">${opts(KASY,r.kasa)}</select>`;
  const x=`<button type="button" class="x" data-del="${type}" data-i="${i}" aria-label="Usuń">×</button>`;
  const amt=`<input type="number" inputmode="decimal" step="0.01" data-t="${type}" data-i="${i}" data-f="kwota" value="${esc(r.kwota)}" placeholder="Kwota zł" aria-label="Kwota">`;
  if(type==="kos")return `<div class="row"><select class="wide" data-t="kos" data-i="${i}" data-f="nazwa" aria-label="Produkt"><option value="">Wybierz produkt</option>${opts(B.kosmetyki,r.nazwa)}</select>${x}<div class="seg wide" role="group" aria-label="Płatność"><button type="button" data-t="kos" data-i="${i}" data-pay="Gotówka" aria-pressed="${r.plat==="Gotówka"}">Gotówka</button><button type="button" data-t="kos" data-i="${i}" data-pay="Karta" aria-pressed="${r.plat==="Karta"}">Karta</button></div><span></span>${amt}${r.plat==="Gotówka"?k:"<span></span>"}</div>`;
+ if(type==="nap")return `<div class="row"><input class="wide" data-t="nap" data-i="${i}" data-f="nazwa" value="${esc(r.nazwa)}" placeholder="Napój, np. woda" aria-label="Napój">${x}${amt}<span></span></div>`;
  if(type==="per")return `<div class="row"><input class="wide" data-t="per" data-i="${i}" data-f="nazwa" value="${esc(r.nazwa)}" placeholder="Nazwa perfum" aria-label="Nazwa perfum">${x}<div class="seg wide" role="group" aria-label="Płatność"><button type="button" data-t="per" data-i="${i}" data-pay="Gotówka" aria-pressed="${r.plat==="Gotówka"}">Gotówka</button><button type="button" data-t="per" data-i="${i}" data-pay="Karta" aria-pressed="${r.plat==="Karta"}">Karta</button></div><span></span>${amt}${r.plat==="Gotówka"?k:"<span></span>"}</div>`;
  if(type==="aw")return `<div class="row"><input type="number" inputmode="numeric" data-t="aw" data-i="${i}" data-f="kabina" value="${esc(r.kabina)}" placeholder="Nr kabiny" aria-label="Nr kabiny">${amt}${x}<input class="wide" data-t="aw" data-i="${i}" data-f="powod" value="${esc(r.powod)}" placeholder="Powód / komentarz" aria-label="Powód"><span></span>${k}</div>`;
  if(type==="ps")return `<div class="row"><div class="seg wide" role="group" aria-label="Kierunek"><button type="button" data-t="ps" data-i="${i}" data-kier="do sejfu" aria-pressed="${r.kierunek==="do sejfu"}">Z kasy do sejfu</button><button type="button" data-t="ps" data-i="${i}" data-kier="do kasy" aria-pressed="${r.kierunek==="do kasy"}">Z sejfu do kasy</button></div>${x}${amt}${k}</div>`;
  return `<div class="row"><div class="seg wide" role="group" aria-label="Rodzaj"><button type="button" data-t="wp" data-i="${i}" data-typ="Wpłata" aria-pressed="${r.typ==="Wpłata"}">Wpłata</button><button type="button" data-t="wp" data-i="${i}" data-typ="Wypłata" aria-pressed="${r.typ==="Wypłata"}">Wypłata</button><button type="button" data-t="wp" data-i="${i}" data-typ="Zaliczka" aria-pressed="${r.typ==="Zaliczka"}">Zaliczka</button></div>${x}${amt}${k}<span></span><input class="wide" data-t="wp" data-i="${i}" data-f="powod" value="${esc(r.powod)}" placeholder="Powód" aria-label="Powód"></div>`}
-function renderRows(t){$(t).innerHTML=S[t].map((r,i)=>rowHTML(t,r,i)).join("")}
+function renderRows(t){$(t).innerHTML=S[t].map((r,i)=>rowHTML(t,r,i)).join("");S[t].forEach(r=>delete r.nowy)}
 function sums(){const z=()=>Object.fromEntries(KASY.map(k=>[k,0]));const o={kos:z(),per:z(),aw:z(),wp:z(),ps:z(),kG:0,kK:0,pG:0,pK:0,aw_:0,wp_:0};
  S.kos.forEach(r=>{const a=num(r.kwota);if(r.plat==="Karta")o.kK+=a;else{o.kG+=a;o.kos[r.kasa||"kasa 1"]+=a}});
  S.per.forEach(r=>{const a=num(r.kwota);if(r.plat==="Karta")o.pK+=a;else{o.pG+=a;o.per[r.kasa||"kasa 1"]+=a}});
  S.aw.forEach(r=>{const a=num(r.kwota);o.aw_+=a;o.aw[r.kasa||"kasa 1"]+=a});
  S.wp.forEach(r=>{const a=Math.abs(num(r.kwota))*(r.typ==="Wpłata"?1:-1);o.wp_+=a;o.wp[r.kasa||"kasa 1"]+=a});
  S.ps.forEach(r=>{o.ps[r.kasa||"kasa 1"]+=Math.abs(num(r.kwota))*(r.kierunek==="do sejfu"?-1:1)});return o}
-function paint(){const o=sums();
+function paint(){const o=sums();const nT=S.nap.reduce((t,r)=>t+num(r.kwota),0);$("napT").textContent=zl(nT);if(S.nap.length||S.napU){S.napU=true;S.fisk.bar=S.nap.length?String(Math.round(nT*100)/100):""}
  $("kosG").textContent=zl(o.kG);$("kosK").textContent=zl(o.kK);$("perG").textContent=zl(o.pG);$("perK").textContent=zl(o.pK);$("awT").textContent=zl(o.aw_);$("wpT").textContent=zl(o.wp_);
  $("tKos").textContent=zl(o.kK);$("tPer").textContent=zl(o.pK);const tv=$("kdTerm").value,op=tv===""?null:num(tv)-o.kK-o.pK;$("tSum").textContent=op===null?"–":zl(op);
  $("tVer").innerHTML=op!==null&&op<-.005?`<div class="verdict v-bad" style="font-size:17px">✗ Terminal jest mniejszy niż kosmetyki i perfumy kartą<small>Sprawdź kwotę z terminala i płatności kartą.</small></div>`:"";
@@ -1024,20 +1049,20 @@ function renderCounts(){const ol=S.status!=="nowa",cl=S.status==="zamknieta";
  $("openMsg").innerHTML=ol?verdictHTML(S.wO)+`<p class="note">Zatwierdzone${S.openAt?" o "+esc(new Date(S.openAt).toLocaleTimeString("pl-PL",{hour:"2-digit",minute:"2-digit"})):""}${ses?.szef&&S.por?" · porównano z zamknięciem z "+esc(S.por):""}${ses?.szef&&S.wO?.suma!=null?" · różnica "+esc(sz(S.wO.suma)):""}.</p>`:"";
  $("closeVerdict").innerHTML=cl?verdictHTML(S.wZ):"";
  drawKT();$("kdTerm").readOnly=cl&&!ses?.szef;$("kdKF").readOnly=cl&&!ses?.szef;
- $("fiskIn").innerHTML=FISK.filter(([k])=>ses?.szef||!FISK_SZEF.includes(k)).map(([k,l])=>`<div><label>${l}</label><input type="number" inputmode="decimal" step="0.01" data-fisk="${k}" value="${esc(S.fisk[k])}" placeholder="0,00" ${cl&&!ses?.szef?"readonly":""}></div>`).join("");
+ $("fiskIn").innerHTML=FISK.filter(([k])=>(ses?.szef||!FISK_SZEF.includes(k))&&!(k==="bar"&&(S.nap.length||!ses?.szef))).map(([k,l])=>`<div><label>${l}</label><input type="number" inputmode="decimal" step="0.01" data-fisk="${k}" value="${esc(S.fisk[k])}" placeholder="0,00" ${cl&&!ses?.szef?"readonly":""}></div>`).join("");
  $("closeBtn").hidden=cl;$("draftBtn").hidden=!ol||(cl&&!ses?.szef);$("draftBtn").textContent=cl?"Zapisz poprawki (szef)":"Zapisz teraz (zapisuje się też samo)";
  $("closeHint").textContent=!ol?"Najpierw zatwierdź stan kas i sejfów na otwarcie.":cl?"Zmiana zamknięta. Karta jest zapisana.":"Podsumowanie liczy się samo. Na koniec wpisz ilość osób, policz gotówkę w każdej kasie i każdy sejf, przepisz raport z kasy fiskalnej. Po zamknięciu zobaczysz, czy kasa się zgadza.";
  $("barTxt").textContent=!ol?"Najpierw policz kasy i sejfy na otwarcie":cl?"Zmiana zamknięta":"Zmiana otwarta, zamknięcie na koniec dnia";
  const w=S.wZ,showR=ses?.szef&&cl&&w&&w.kasy&&KASY.some(k=>w.kasy[k].policzone!=null);$("result").hidden=!showR;
  if(showR){$("drawers").innerHTML=KASY.map(k=>{const p=w.kasy[k];return `<div class="dw"><div class="dh"><h3>${cap(k)}</h3><span class="num ${cls(p.roznica)}" style="font-weight:800">${p.roznica===null?"–":esc(sz(p.roznica))}</span></div><p class="note" style="margin:4px 0 0">Z poprzedniego dnia ${esc(zl(p.otwarcie))} + kasa dzienna ${esc(zl(p.kasaDzienna??(p.oczekiwane-p.otwarcie)))} = powinno być <b class="num">${esc(zl(p.oczekiwane))}</b>, policzone ${p.policzone===null?"–":esc(zl(p.policzone))}</p></div>`}).join("");
   $("diffAll").textContent=sz(w.suma||0);$("diffAll").className="num "+cls(w.suma);$("diffTxt").textContent=Math.abs(w.suma||0)<.005?"Kasa się zgadza.":w.suma>0?"W kasie było więcej, niż powinno.":"W kasie brakowało pieniędzy."}}
-const blank={kos:()=>({nazwa:"",kwota:"",plat:"Gotówka",kasa:"kasa 1"}),per:()=>({nazwa:"",kwota:"",plat:"Gotówka",kasa:"kasa 1"}),aw:()=>({kabina:"",kwota:"",powod:"",kasa:"kasa 1"}),wp:()=>({typ:"Wypłata",kwota:"",powod:"",kasa:"kasa 1"}),ps:()=>({kierunek:"do sejfu",kwota:"",kasa:"kasa 1"})};
+const blank={nap:()=>({nazwa:"",kwota:"",ok:false}),kos:()=>({nazwa:"",kwota:"",plat:"Gotówka",kasa:"kasa 1",ok:false}),per:()=>({nazwa:"",kwota:"",plat:"Gotówka",kasa:"kasa 1",ok:false}),aw:()=>({kabina:"",kwota:"",powod:"",kasa:"kasa 1",ok:false}),wp:()=>({typ:"Wypłata",kwota:"",powod:"",kasa:"kasa 1",ok:false}),ps:()=>({kierunek:"do sejfu",kwota:"",kasa:"kasa 1",ok:false})};
 function fill(d){S.status=d.status;S.openAt=d.otwarcieGodzina||null;S.wO=d.wOtwarcie||null;S.wZ=d.wZamkniecie||null;S.por=d.porownanoZ||null;
  $("kdUw").value=d.uwagi||"";$("kdTerm").value=d.terminal??"";$("kdKF").value=d.kasaFiskalna??"";
  S.osoby=Object.fromEntries(KASY.map(k=>[k,d.osoby?.[k]??""]));S.obrot=Object.fromEntries(KASY.map(k=>[k,d.obrot?.[k]??""]));
  S.per=(d.perfumy||[]).map(r=>({nazwa:r.nazwa,kwota:r.kwota,plat:r.platnosc,kasa:r.kasa||"kasa 1",kor:r.korekta||""}));S.przy="";S.sejf=Object.fromEntries(KASY.map(k=>[k,d.sejf?.[k]??""]));
  S.kos=(d.kosmetyki||[]).map(r=>({nazwa:r.nazwa,kwota:r.kwota,plat:r.platnosc,kasa:r.kasa||"kasa 1",kor:r.korekta||""}));if(d.status!=="zamknieta"&&!S.kos.length)S.kos=[blank.kos()];
- S.aw=(d.awarie||[]).map(r=>({...r}));S.wp=(d.wplatyWyplaty||[]).map(r=>({...r}));S.ps=(d.przeniesienia||[]).map(r=>({...r}));
+ S.napU=false;S.nap=(d.napoje||[]).map(r=>({nazwa:r.nazwa||"",kwota:r.kwota}));S.aw=(d.awarie||[]).map(r=>({...r}));S.wp=(d.wplatyWyplaty||[]).map(r=>({...r}));S.ps=(d.przeniesienia||[]).map(r=>({...r}));
  S.fisk=Object.fromEntries(FISK.map(([k])=>[k,d.fiskalna?.[k]??""]));
  KASY.forEach(k=>{S.open[k]=d.otwarcie?.[k]??"";S.count[k]=d.policzone?.[k]??""});KASY.forEach(k=>S.sejfO[k]=d.sejfOtwarcie?.[k]??"");S.ksList=d.status==="nowa"?(d.kartyDoSprawdzenia||[]):[];S.kst={};
  if(d.data)$("kdData").value=d.data;
@@ -1048,11 +1073,12 @@ function fill(d){S.status=d.status;S.openAt=d.otwarcieGodzina||null;S.wO=d.wOtwa
  if(d.status!=="zamknieta"&&!S.kos.length)S.kos=[blank.kos()];
  $("asMsg").textContent=dr&&dr.pending?"Przywrócono wpisy zapamiętane w telefonie.":"";
  if(dr&&dr.pending)setTimeout(autosave,300);
- renderRows("kos");renderRows("per");renderRows("aw");renderRows("wp");renderRows("ps");renderCounts();paint()}
+ renderRows("kos");renderRows("per");renderRows("nap");renderRows("aw");renderRows("wp");renderRows("ps");renderCounts();paint()}
 async function loadDay(){asLast="";$("kdMsg").textContent="Wczytuję…";$("openMsg").textContent="";
  try{fill(await api("dzien",ses.token,cur,$("kdData").value||B.dzis));$("kdMsg").textContent=""}catch(e){$("kdMsg").textContent=e.message}}
+const bezOk=r=>{const o={...r};delete o.ok;delete o.nowy;return o};
 function payload(){return {osoby:S.osoby,terminal:$("kdTerm").value,kasaFiskalna:$("kdKF").value,perfumy:S.per.map(r=>({nazwa:r.nazwa,kwota:r.kwota,platnosc:r.plat,kasa:r.plat==="Gotówka"?r.kasa:"",korekta:r.kor||""})),uwagi:$("kdUw").value,sejf:S.sejf,sejfOtwarcie:S.sejfO,kartyStan:S.kst,
- kosmetyki:S.kos.map(r=>({nazwa:r.nazwa,kwota:r.kwota,platnosc:r.plat,kasa:r.plat==="Gotówka"?r.kasa:"",korekta:r.kor||""})),awarie:S.aw,wplatyWyplaty:S.wp,przeniesienia:S.ps,
+ kosmetyki:S.kos.map(r=>({nazwa:r.nazwa,kwota:r.kwota,platnosc:r.plat,kasa:r.plat==="Gotówka"?r.kasa:"",korekta:r.kor||""})),napoje:S.nap.map(r=>({nazwa:r.nazwa,kwota:r.kwota})),awarie:S.aw.map(bezOk),wplatyWyplaty:S.wp.map(bezOk),przeniesienia:S.ps.map(bezOk),
  fiskalna:S.fisk,otwarcie:S.open,policzone:S.count}}
 async function save(akcja,okText,btn,extra){if(busy)return;const m=$("kdMsg");if(asP)await asP;clearTimeout(asT);asT=null;asQ=null;m.textContent="Zapisuję…";setBusy(true,btn);
  try{const r=await api("zapiszKarte",ses.token,cur,$("kdData").value||B.dzis,akcja,Object.assign(payload(),extra||{}));
@@ -1067,6 +1093,11 @@ F.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
  if(b.id==="openBtn"){if(KASY.some(k=>!has(S.open[k])||!has(S.sejfO[k]))){$("openMsg").textContent="Wpisz stan każdej kasy i każdego sejfu. Jeśli pusty, wpisz 0.";return}
  if(S.ksList.some(k=>!has(S.kst[k]))){$("openMsg").textContent="Wpisz stan każdej karty promocyjnej z listy. Jeśli pusta, wpisz 0.";return}save("otworz","Stan na otwarcie zapisany.",b);return}
  if(b.id==="draftBtn"){save("zapisz","Zapisano.",b);return}
+ if(b.dataset.ok){const t=b.dataset.ok,r=S[t][+b.dataset.i],fl=$("fl_"+t);
+  if(!has(r.kwota)||!num(r.kwota)){fl.style.color="#c0392b";fl.textContent="Wpisz kwotę.";return}
+  if(t==="kos"&&!r.nazwa){fl.style.color="#c0392b";fl.textContent="Wybierz produkt.";return}
+  r.ok=true;r.nowy=true;renderRows(t);paint();markDirty();fl.style.color="";fl.textContent="✓ Dodano "+ROW_NAZWA[t]+(r.nazwa?": "+r.nazwa:"")+" ("+zl(Math.abs(num(r.kwota)))+")";clearTimeout(fl._t);fl._t=setTimeout(()=>fl.textContent="",6000);return}
+ if(b.dataset.edit){const t=b.dataset.edit;S[t][+b.dataset.i].ok=false;renderRows(t);paint();return}
  if(b.dataset.add){S[b.dataset.add].push(blank[b.dataset.add]());renderRows(b.dataset.add);paint();$(b.dataset.add).lastElementChild?.querySelector("select,input")?.focus();return}
  if(b.dataset.del){const t=b.dataset.del,i=+b.dataset.i,r=S[t].splice(i,1)[0];renderRows(t);paint();undoShow(t,i,r);return}
  if(b.dataset.pay){S[b.dataset.t][+b.dataset.i].plat=b.dataset.pay;renderRows(b.dataset.t);paint();return}
@@ -1110,7 +1141,7 @@ $("kdData").addEventListener("change",loadDay);
 
 /* ---------- cofnij usunięcie wpisu (Filip 2026-12-07: przypadkowo usunięty kosmetyk) ---------- */
 let undoD=null,undoT=null;
-function undoShow(t,i,r){const opis={kos:"kosmetyk",per:"perfumy",aw:"awarię",ps:"przeniesienie",wp:t==="wp"&&r.typ==="Wpłata"?"wpłatę":"wypłatę"}[t];
+function undoShow(t,i,r){const opis={kos:"kosmetyk",per:"perfumy",nap:"napój",aw:"awarię",ps:"przeniesienie",wp:t==="wp"&&r.typ==="Wpłata"?"wpłatę":"wypłatę"}[t];
  const nm=r.nazwa||r.powod||"";undoD={t,i,r,key:dKey()};$("undoTxt").textContent=`Usunięto ${opis}${nm?": "+nm:""}${has(r.kwota)?" ("+zl(num(r.kwota))+")":""}`;
  $("undo").hidden=false;clearTimeout(undoT);undoT=setTimeout(undoHide,20000)}
 function undoHide(){$("undo").hidden=true;undoD=null}
@@ -1126,7 +1157,7 @@ function draftSave(pending){ls.set(dKey(),JSON.stringify({p:payload(),pending:pe
 function draftGet(){try{return JSON.parse(ls.get(dKey())||"null")}catch(e){return null}}
 const fromRow=r=>({nazwa:r.nazwa,kwota:r.kwota,plat:r.platnosc,kasa:r.kasa||"kasa 1",kor:r.korekta||""});
 function applyDraft(p){if(!p)return;S.osoby=p.osoby||S.osoby;$("kdTerm").value=p.terminal??"";if(p.kasaFiskalna!==undefined)$("kdKF").value=p.kasaFiskalna??"";$("kdUw").value=p.uwagi||"";if(p.sejf&&typeof p.sejf==="object")S.sejf=Object.assign({},S.sejf,p.sejf);
- S.per=(p.perfumy||[]).map(fromRow);S.kos=(p.kosmetyki||[]).map(fromRow);S.aw=(p.awarie||[]).map(r=>({...r}));S.wp=(p.wplatyWyplaty||[]).map(r=>({...r}));if(p.przeniesienia)S.ps=p.przeniesienia.map(r=>({...r}));S.fisk=Object.assign({},S.fisk,p.fiskalna||{})}
+ S.per=(p.perfumy||[]).map(fromRow);S.kos=(p.kosmetyki||[]).map(fromRow);S.aw=(p.awarie||[]).map(r=>({...r}));S.wp=(p.wplatyWyplaty||[]).map(r=>({...r}));if(p.przeniesienia)S.ps=p.przeniesienia.map(r=>({...r}));if(p.napoje)S.nap=p.napoje.map(r=>({...r}));S.fisk=Object.assign({},S.fisk,p.fiskalna||{})}
 const canAuto=()=>ses&&(S.status==="otwarta"||(S.status==="zamknieta"&&ses.szef));
 /* każda zmiana zapamiętuje, KTÓRY salon i dzień zapisać, więc zmiana daty lub widoku nie przeniesie wpisów na inny dzień */
 function markDirty(){if(!ses||(S.status==="zamknieta"&&!ses.szef))return;draftSave(true);
@@ -1289,10 +1320,11 @@ async function ddDel(id){try{ddDraw(await api("usunDodatkowe",ses.token,id))}cat
 
 /* ========== BIURO ========== */
 let bEdit=null,BIO=[];
+async function ostrLoad(){$("wImie").innerHTML=`<option value="">— wybierz —</option>`+[...new Set(B.pracownice.map(p=>p.imie))].sort((x,y)=>x.localeCompare(y,"pl")).map(n=>`<option>${esc(n)}</option>`).join("");wForm(null);
+ try{wDraw(await api("ostrzezeniaBiuro",ses.token))}catch(e){$("wMsg").textContent=e.message}}
 async function biuroLoad(){const wl=wlasc();$("powSec").hidden=!wl;$("bioSec").hidden=!wl;
- $("wImie").innerHTML=`<option value="">— wybierz —</option>`+[...new Set(B.pracownice.map(p=>p.imie))].sort((x,y)=>x.localeCompare(y,"pl")).map(n=>`<option>${esc(n)}</option>`).join("");wForm(null);
  const run=async(fn,draw)=>{try{draw(await api(fn,ses.token))}catch(e){}};
- lukiLoad();api("skargiBiuro",ses.token).then(l=>{const n=l.filter(x=>!x.odpowiedz).length;$("skgBadge").textContent=n;$("skgBadge").hidden=!n}).catch(()=>{});await Promise.all([run("roznice",rozDraw),run("ostrzezeniaBiuro",wDraw),run("dodatkoweBiuro",ddbDraw),run("logowania",drawLog)].concat(wl?[run("powiadomienia",powDraw),run("biuro",bioDraw)]:[]))}
+ lukiLoad();api("skargiBiuro",ses.token).then(l=>{const n=l.filter(x=>!x.odpowiedz).length;$("skgBadge").textContent=n;$("skgBadge").hidden=!n}).catch(()=>{});await Promise.all([run("roznice",rozDraw),run("dodatkoweBiuro",ddbDraw),run("logowania",drawLog)].concat(wl?[run("powiadomienia",powDraw),run("biuro",bioDraw)]:[]))}
 let ROZ=null;
 const rzDm=d=>d?d.slice(8)+"."+d.slice(5,7):"–";
 function rozItem(x,act){const kor=x.rodzaj==="korekta",c=x.roznica<0?"neg":x.roznica>0?"pos":"";
