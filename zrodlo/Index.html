@@ -269,6 +269,7 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
     <button type="button" data-v="dok" aria-pressed="false" id="navRozp">Rozpiski</button>
     <button type="button" data-v="graf" aria-pressed="false">Grafiki</button>
     <button type="button" data-v="aw" aria-pressed="false">Awarie</button>
+    <button type="button" data-v="serw" aria-pressed="false">Serwis</button>
     <button type="button" data-v="kpr" aria-pressed="false">Karty pracy</button>
     <button type="button" data-v="rank" aria-pressed="false" id="navRank">Ranking</button>
     <button type="button" data-v="pdok" aria-pressed="false">Dokumenty pracownic</button>
@@ -288,6 +289,7 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
   <h2 class="hero">Gdzie dziś pracujesz?</h2>
   <p class="hint">Wybierz salon. Potem zalogujesz się swoim imieniem i PIN-em.</p>
   <button type="button" class="last alt" id="toPanel"><span><span class="note">Dokumenty, ogłoszenia, moje zmiany</span><b>Mój panel pracownicy</b></span><span class="chev" aria-hidden="true">›</span></button>
+  <button type="button" class="last alt" id="toSerw"><span><span class="note">Awarie, pomiary lamp, łóżka w salonach</span><b>Panel serwisanta</b></span><span class="chev" aria-hidden="true">›</span></button>
   <button type="button" class="last" id="lastBtn" hidden><span><span class="note">Ten telefon ostatnio</span><b id="lastName"></b></span><span class="chev" aria-hidden="true">›</span></button>
   <div class="tiles" id="tiles"><p class="note">Ładowanie…</p></div>
   <p class="err" id="homeErr" role="status"></p>
@@ -756,6 +758,20 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
       <button type="button" class="linkbtn" id="bCancel" hidden>Anuluj edycję</button>
       <p class="msg" id="bMsg" role="status"></p>
     </section>
+    <section id="svpSec" hidden>
+      <h2>Serwisanci</h2>
+      <p class="hint">Serwisant loguje się na stronie głównej przyciskiem „Panel serwisanta”. Widzi awarie ze wszystkich salonów, wpisuje pomiary lamp i łóżka. Jego wpisy widzisz w zakładce „Serwis”.</p>
+      <ul class="plist" id="svpList"></ul>
+      <div class="g" style="margin-top:12px">
+        <div><label for="svpImie">Imię</label><input id="svpImie" placeholder="np. Marek"></div>
+        <div><label for="svpPin">PIN</label><input id="svpPin" inputmode="numeric" maxlength="8" placeholder="4 do 8 cyfr"></div>
+        <div><label for="svpTel">Telefon</label><input id="svpTel" type="tel"></div>
+        <div><label for="svpMail">E-mail</label><input id="svpMail" type="email"></div>
+      </div>
+      <button type="button" class="add" id="svpAdd">+ Dodaj serwisanta</button>
+      <button type="button" class="linkbtn" id="svpCancel" hidden>Anuluj edycję</button>
+      <p class="msg" id="svpMsg" role="status"></p>
+    </section>
     <section>
       <h2>Ostatnie logowania</h2>
       <p class="hint">Po 3 złych PIN-ach z rzędu logowanie blokuje się na 10 minut, po każdej kolejnej złej próbie dwa razy dłużej. Pełna lista jest w arkuszu bazy, w zakładce „Logowania”.</p>
@@ -812,6 +828,52 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
   <div class="g" style="max-width:640px;margin:16px 0"><div><label for="awfS">Salon</label><select id="awfS"></select></div><div><label for="awfT">Status</label><select id="awfT"><option value="">Wszystkie nierozwiązane</option><option value="*">Wszystkie</option></select></div></div>
   <ul class="dlist" id="awBList"></ul>
   <p class="msg" id="awBMsg" role="status"></p>
+</div>
+
+<!-- PANEL SERWISANTA (Filip 2026-12-10); szef widzi to samo w zakładce „Serwis” -->
+<div id="v-serw" hidden>
+  <div class="shead"><div><p class="eyebrow" id="svEyebrow">Panel serwisanta</p><h2 id="svName">Serwis</h2></div></div>
+  <div class="tabs" id="svTabs">
+    <button type="button" data-sv="aw" aria-pressed="true">Awarie</button>
+    <button type="button" data-sv="pm" aria-pressed="false">Pomiary lamp</button>
+    <button type="button" data-sv="lz" aria-pressed="false">Salony – łóżka</button>
+  </div>
+  <div id="sv-aw">
+    <div class="g" style="max-width:640px;margin-bottom:12px"><div><label for="svaS">Salon</label><select id="svaS"></select></div><div><label for="svaT">Status</label><select id="svaT"><option value="">Do zrobienia (nierozwiązane)</option><option value="*">Wszystkie</option></select></div></div>
+    <ul class="dlist" id="svaList"></ul>
+    <p class="msg" id="svaMsg" role="status"></p>
+    <section style="margin-top:20px">
+      <h2>Zgłoś nową awarię</h2>
+      <div class="g"><div><label for="svnS">Salon</label><select id="svnS"></select></div><div><label for="svnSt">Nr stanowiska / łóżka</label><input id="svnSt" placeholder="np. 3"></div><div><label for="svnK">Kategoria</label><select id="svnK"></select></div><div><label for="svnP">Priorytet</label><select id="svnP"></select></div></div>
+      <div class="fld"><label for="svnO">Czego dotyczy problem</label><textarea id="svnO" rows="2"></textarea></div>
+      <button type="button" class="save" id="svnAdd">Zgłoś</button>
+      <p class="msg" id="svnMsg" role="status"></p>
+    </section>
+  </div>
+  <div id="sv-pm" hidden>
+    <section>
+      <h2>Nowy pomiar</h2>
+      <div class="g"><div><label for="pmS">Salon</label><select id="pmS"></select></div><div><label for="pmK">Kabina</label><select id="pmK"></select></div><div><label for="pmD">Data</label><input type="date" id="pmD"></div><div><label for="pmH">Godziny łóżka (licznik)</label><input id="pmH" inputmode="decimal" placeholder="np. 1250"></div></div>
+      <div class="g">
+        <div><label for="pm_dlUVA">Długie lampy UVA</label><input id="pm_dlUVA" inputmode="decimal"></div><div><label for="pm_dlUVB">Długie lampy UVB</label><input id="pm_dlUVB" inputmode="decimal"></div>
+        <div><label for="pm_haUVA">Halogeny UVA</label><input id="pm_haUVA" inputmode="decimal"></div><div><label for="pm_haUVB">Halogeny UVB</label><input id="pm_haUVB" inputmode="decimal"></div>
+        <div><label for="pm_raUVA">Opalacze na ramiona UVA</label><input id="pm_raUVA" inputmode="decimal"></div><div><label for="pm_raUVB">Opalacze na ramiona UVB</label><input id="pm_raUVB" inputmode="decimal"></div>
+      </div>
+      <div class="fld"><label for="pmU">Uwagi</label><input id="pmU"></div>
+      <button type="button" class="save" id="pmAdd">Zapisz pomiar</button>
+      <p class="msg" id="pmMsg" role="status"></p>
+    </section>
+    <section style="margin-top:20px">
+      <h2>Pomiary w tym salonie</h2>
+      <div class="scroll"><table id="pmTab"></table></div>
+    </section>
+  </div>
+  <div id="sv-lz" hidden>
+    <div class="g" style="max-width:320px;margin-bottom:12px"><div><label for="lzS">Salon</label><select id="lzS"></select></div></div>
+    <p class="hint">Jakie łóżko stoi w której kabinie, kiedy było ostatnio mierzone i ile godzin ma zrobione. Model łóżka wpisz i kliknij „Zapisz”.</p>
+    <div id="lzTab"></div>
+    <p class="msg" id="lzMsg" role="status"></p>
+  </div>
 </div>
 
 <!-- BIURO: KARTY PRACY -->
@@ -911,15 +973,15 @@ const DNI=["niedziela","poniedziałek","wtorek","środa","czwartek","piątek","s
 const dlugo=d=>{const x=new Date(d+"T12:00:00");return `${DNI[x.getDay()]}, ${x.getDate()} ${MIESD[x.getMonth()]} ${x.getFullYear()}`};
 
 /* ---------- nawigacja ---------- */
-const VIEWS=["home","login","szef","prz","salon","dok","pdok","prac","biuro","ostr","ogl","skg","graf","aw","kpr","rank"];
+const VIEWS=["home","login","szef","prz","salon","dok","pdok","prac","biuro","ostr","ogl","skg","graf","aw","kpr","rank","serw"];
 function show(v){if(typeof flush==="function")flush();view=v;VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);applyOwner();
  document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v||(v==="salon"&&b.dataset.v==="prz")));
  $("bar").hidden=!(v==="salon"&&mod==="kd");
- if(v==="home")renderHome();if(v==="prz")odswiezStart().then(renderTiles);if(v==="dok"){if(cur&&SN().includes(cur))$("dSalon").value=cur;renderDoc()}if(v==="pdok")pdLoad();if(v==="prac")loadStaff();if(v==="salon")renderSalon();if(v==="biuro")biuroLoad();if(v==="ogl")oglBLoad();if(v==="ostr")ostrLoad();if(v==="skg")skgLoad();if(v==="graf")grLoad();if(v==="aw")awbLoad();if(v==="kpr")kbLoad();if(v==="rank")rkLoad();if(v==="szef")renderB();if(ses?.szef&&wlasc())powBadgeLoad();window.scrollTo(0,0)}
+ if(v==="home")renderHome();if(v==="prz")odswiezStart().then(renderTiles);if(v==="dok"){if(cur&&SN().includes(cur))$("dSalon").value=cur;renderDoc()}if(v==="pdok")pdLoad();if(v==="prac")loadStaff();if(v==="salon")renderSalon();if(v==="biuro")biuroLoad();if(v==="ogl")oglBLoad();if(v==="ostr")ostrLoad();if(v==="skg")skgLoad();if(v==="graf")grLoad();if(v==="aw")awbLoad();if(v==="kpr")kbLoad();if(v==="rank")rkLoad();if(v==="serw")svLoad();if(v==="szef")renderB();if(ses?.szef&&wlasc())powBadgeLoad();window.scrollTo(0,0)}
 const wlasc=()=>!!ses?.szef&&(ses.rola||"szef")==="szef";
 function applyOwner(){const o=!!ses?.szef;document.body.classList.toggle("boss",o);
  $("nav").hidden=!o;$("badge").hidden=!o;$("who").hidden=!ses;$("navRozp").hidden=!wlasc();$("navRank").hidden=!wlasc();$("badge").textContent=wlasc()?"PANEL SZEFA":"BIURO";
- $("whoName").textContent=!ses?"":o?(ses.imie||"Szef")+(ses.rola==="menager"?" · menager":""):ses.imie+(cur?" · "+cur:ses.panel?" · mój panel":"");
+ $("whoName").textContent=!ses?"":o?(ses.imie||"Szef")+(ses.rola==="menager"?" · menager":""):ses.serwis?ses.imie+" · serwis":ses.imie+(cur?" · "+cur:ses.panel?" · mój panel":"");
  $("kdData").readOnly=!o;$("kpData").readOnly=!o;$("kdDataBox").hidden=!o;$("kpDataBox").hidden=!o}
 function zapiszSesje(){ss.set("bs_ses",ses?JSON.stringify(Object.assign({},ses,{cur:cur})):null)}
 /* Filip 2026-12-08: kliknięcie logo = wyloguj i wróć do ekranu startowego (wybór panelu, salonu, biura). Zaległe wpisy zapisują się przed wyjściem. */
@@ -950,6 +1012,11 @@ function openPanelLogin(){loginMode="panel";cur=null;$("lEyebrow").textContent="
  selName="";const list=[...new Set(B.pracownice.map(p=>p.imie))];
  $("lNames").innerHTML=list.length?list.map(n=>`<button type="button" data-name="${esc(n)}" aria-pressed="false">${esc(n)}</button>`).join(""):`<p class="note" style="grid-column:1/-1">Nie ma jeszcze pracownic.</p>`;
  $("loginMsg").textContent="";$("lPin").value="";show("login")}
+function openSerwLogin(){loginMode="serwis";cur=null;$("lEyebrow").textContent="Panel serwisanta";$("lTitle").textContent="Serwis";$("backHome").textContent="← Wróć";
+ selName="";const list=B.serwisanci||[];
+ $("lNames").innerHTML=list.length?list.map(n=>`<button type="button" data-name="${esc(n)}" aria-pressed="false">${esc(n)}</button>`).join(""):`<p class="note" style="grid-column:1/-1">Nie ma jeszcze serwisanta. Szef dodaje go w Biurze.</p>`;
+ if(list.length===1)pickName(list[0]);
+ $("loginMsg").textContent="";$("lPin").value="";show("login")}
 function openLogin(){loginMode="salon";$("lEyebrow").textContent="Logowanie do salonu";$("backHome").textContent="← Inny salon";$("lTitle").textContent=cur;selName="";const list=B.pracownice.filter(p=>!p.salon||p.salon===cur);
  $("lNames").innerHTML=list.length?list.map(p=>`<button type="button" data-name="${esc(p.imie)}" aria-pressed="false">${esc(p.imie)}</button>`).join(""):`<p class="note" style="grid-column:1/-1">Nie ma jeszcze pracownic dla tego salonu. Szef dodaje je w Panelu szefa.</p>`;
  if(list.length===1)pickName(list[0].imie);
@@ -958,7 +1025,8 @@ function pickName(n){selName=n;document.querySelectorAll("#lNames button").forEa
 async function login(){const m=$("loginMsg"),pin=$("lPin").value.trim();
  if(!selName){m.textContent="Stuknij swoje imię.";return}if(!pin){m.textContent="Wpisz PIN.";$("lPin").focus();return}
  m.textContent="Sprawdzam…";setBusy(true,$("loginBtn"));
- try{ses=loginMode==="panel"?await api("zalogujPanel",selName,pin):await api("zaloguj",cur,selName,pin);mod=ses.panel?"pn":"kd";zapiszSesje();m.textContent="";enterSalon()}
+ try{if(loginMode==="serwis"){ses=await api("zalogujSerwis",selName,pin);cur=null;zapiszSesje();m.textContent="";svTab="aw";show("serw");return}
+ ses=loginMode==="panel"?await api("zalogujPanel",selName,pin):await api("zaloguj",cur,selName,pin);mod=ses.panel?"pn":"kd";zapiszSesje();m.textContent="";enterSalon()}
  catch(e){m.textContent=e.message;$("lPin").value="";$("lPin").focus()}finally{setBusy(false,$("loginBtn"))}}
 let selB="";
 function renderB(){const l=B?.biuro||[];selB="";$("bNames").innerHTML=l.map(p=>`<button type="button" data-bname="${esc(p.imie)}" aria-pressed="false">${esc(p.imie)}</button>`).join("");if(l.length===1)pickB(l[0].imie)}
@@ -1323,9 +1391,9 @@ async function ddDel(id){try{ddDraw(await api("usunDodatkowe",ses.token,id))}cat
 let bEdit=null,BIO=[];
 async function ostrLoad(){$("wImie").innerHTML=`<option value="">— wybierz —</option>`+[...new Set(B.pracownice.map(p=>p.imie))].sort((x,y)=>x.localeCompare(y,"pl")).map(n=>`<option>${esc(n)}</option>`).join("");wForm(null);
  try{wDraw(await api("ostrzezeniaBiuro",ses.token))}catch(e){$("wMsg").textContent=e.message}}
-async function biuroLoad(){const wl=wlasc();$("powSec").hidden=!wl;$("bioSec").hidden=!wl;
+async function biuroLoad(){const wl=wlasc();$("powSec").hidden=!wl;$("bioSec").hidden=!wl;$("svpSec").hidden=!wl;
  const run=async(fn,draw)=>{try{draw(await api(fn,ses.token))}catch(e){}};
- lukiLoad();api("skargiBiuro",ses.token).then(l=>{const n=l.filter(x=>!x.odpowiedz).length;$("skgBadge").textContent=n;$("skgBadge").hidden=!n}).catch(()=>{});await Promise.all([run("roznice",rozDraw),run("dodatkoweBiuro",ddbDraw),run("logowania",drawLog)].concat(wl?[run("powiadomienia",powDraw),run("biuro",bioDraw)]:[]))}
+ lukiLoad();api("skargiBiuro",ses.token).then(l=>{const n=l.filter(x=>!x.odpowiedz).length;$("skgBadge").textContent=n;$("skgBadge").hidden=!n}).catch(()=>{});await Promise.all([run("roznice",rozDraw),run("dodatkoweBiuro",ddbDraw),run("logowania",drawLog)].concat(wl?[run("powiadomienia",powDraw),run("biuro",bioDraw),run("serwisanci",svpDraw)]:[]))}
 let ROZ=null;
 const rzDm=d=>d?d.slice(8)+"."+d.slice(5,7):"–";
 function rozItem(x,act){const kor=x.rodzaj==="korekta",c=x.roznica<0?"neg":x.roznica>0?"pos":"";
@@ -1446,6 +1514,18 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
  else if(b.dataset.m&&b.closest("#mods")){flush();mod=b.dataset.m;renderSalon()}
  else if(b.id==="loginBtn")login();
  else if(b.id==="toPanel")openPanelLogin();
+ else if(b.id==="toSerw")openSerwLogin();
+ else if(b.dataset.sv&&b.closest("#svTabs")){svTab=b.dataset.sv;svLoad()}
+ else if(b.dataset.svaok)svaSave(b.dataset.svaok,true);
+ else if(b.dataset.svasave)svaSave(b.dataset.svasave,false);
+ else if(b.id==="svnAdd")svnAdd();
+ else if(b.id==="pmAdd")pmAdd();
+ else if(b.dataset.pmdel)arm(b,"?",()=>pmDel(b.dataset.pmdel));
+ else if(b.dataset.lzsave)lzSave(+b.dataset.lzsave);
+ else if(b.id==="svpAdd")svpAdd();
+ else if(b.id==="svpCancel")svpForm(null);
+ else if(b.dataset.svped!==undefined)svpForm(SVP[+b.dataset.svped]);
+ else if(b.dataset.svpdel!==undefined)arm(b,"?",()=>svpDel(b.dataset.svpdel));
  else if(b.dataset.bname!==undefined)pickB(b.dataset.bname);
  else if(b.dataset.oread)oglRead(b.dataset.oread);
  else if(b.id==="ddAdd")ddAdd();
@@ -1679,12 +1759,65 @@ $("awBList").addEventListener("click",async e=>{const b=e.target.closest("[data-
 /* --- biuro: luki w najbliższym tygodniu --- */
 async function lukiLoad(){try{const l=await api("lukiTydzien",ses.token);$("lukiSec").hidden=!l.length;$("lukiList").innerHTML=l.map(x=>`<li><div><b>${esc(dlugo(x.data))} · ${esc(x.salon)}</b><span class="note">${x.kto.length?"Może przyjść: "+x.kto.map(k=>esc(k.imie)+(k.salon===x.salon?" (w tym studiu)":"")).join(", "):"Nikt nie zaznaczył dostępności."}</span></div></li>`).join("")}catch(e){}}
 
+/* ========== PANEL SERWISANTA (Filip 2026-12-10): Awarie, Pomiary lamp, Salony – łóżka ========== */
+let svTab="aw",SVA=[],SVP=[],svpEdit=null,LZ=[];
+const POMP=[["dlUVA","Dł. UVA"],["dlUVB","Dł. UVB"],["haUVA","Hal. UVA"],["haUVB","Hal. UVB"],["raUVA","Ram. UVA"],["raUVB","Ram. UVB"]];
+const lic=v=>has(v)?String(v).replace(".",","):"–";
+function svSel(id,all){const el=$(id);if(el.options.length)return;el.innerHTML=(all?`<option value="">Wszystkie salony</option>`:"")+opts(SN(),"")}
+function svLoad(){const o=!!ses?.szef;$("svEyebrow").textContent=o?"Biuro · wpisy serwisu":"Panel serwisanta";$("svName").textContent=o?"Serwis":ses?.imie||"Serwis";
+ document.querySelectorAll("#svTabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sv===svTab));["aw","pm","lz"].forEach(t=>$("sv-"+t).hidden=t!==svTab);
+ if(svTab==="aw")svaLoad();if(svTab==="pm")pmLoad();if(svTab==="lz")lzLoad()}
+/* --- awarie --- */
+async function svaLoad(){svSel("svaS",true);svSel("svnS",false);if($("svaT").options.length<3)$("svaT").innerHTML+=AWS.map(s=>`<option>${s}</option>`).join("");
+ if(!$("svnK").options.length){$("svnK").innerHTML=opts(AWK,"Lampy");$("svnP").innerHTML=opts(AWP,"Średni")}
+ $("svaMsg").textContent="Wczytuję…";try{SVA=await api("serwisAwarie",ses.token);svaDraw();$("svaMsg").textContent=""}catch(e){$("svaMsg").textContent=e.message}}
+function svaDraw(){const fs=$("svaS").value,ft=$("svaT").value,l=SVA.filter(u=>(!fs||u.salon===fs)&&(ft==="*"||(ft?u.status===ft:u.status!=="Rozwiązany")));
+ $("svaList").innerHTML=l.length?l.map(u=>`<li data-aid="${esc(u.id)}"><div><b>${esc(u.salon)}${u.stanowisko?" · stan. "+esc(u.stanowisko):""}: ${esc(u.opis)}</b><span class="note">${esc(u.data)} · ${esc(u.kategoria)} · priorytet ${esc(u.priorytet)}${u.zglosila?" · zgłosił(a) "+esc(u.zglosila):""}${u.rozwiazano?" · naprawione "+esc(u.rozwiazano):""}${u.kto?" ("+esc(u.kto)+")":""}</span>
+  <div class="g" style="margin-top:8px"><div><label>Status</label><select data-sf="status">${opts(AWS,u.status)}</select></div><div><label>Planowany termin</label><input type="date" data-sf="termin" value="${esc(u.termin)}"></div></div>
+  <div class="fld"><label>Uwagi (co zrobione, jakie części)</label><input data-sf="uwagi" value="${esc(u.uwagi)}"></div>
+  <button type="button" class="ghost" data-svasave="${esc(u.id)}">Zapisz</button>${u.status!=="Rozwiązany"?` <button type="button" class="ghost" data-svaok="${esc(u.id)}">✓ Naprawione</button>`:""}</div>${awChip(u.status)}</li>`).join(""):`<li class="empty">Brak awarii dla tego filtra.</li>`}
+$("svaS").addEventListener("change",svaDraw);$("svaT").addEventListener("change",svaDraw);
+async function svaSave(id,ok){const li=document.querySelector(`#svaList li[data-aid="${CSS.escape(id)}"]`),o={};if(li)li.querySelectorAll("[data-sf]").forEach(i=>o[i.dataset.sf]=i.value);if(ok)o.status="Rozwiązany";
+ $("svaMsg").textContent="Zapisuję…";try{SVA=await api("serwisZmienAwarie",ses.token,id,o);svaDraw();$("svaMsg").textContent=ok?"Oznaczone jako naprawione.":"Zapisane."}catch(e){$("svaMsg").textContent=e.message}}
+async function svnAdd(){const m=$("svnMsg");m.textContent="Wysyłam…";
+ try{SVA=await api("serwisZglos",ses.token,$("svnS").value,{stanowisko:$("svnSt").value,kategoria:$("svnK").value,priorytet:$("svnP").value,opis:$("svnO").value});svaDraw();$("svnO").value="";$("svnSt").value="";m.textContent="Zgłoszone."}catch(e){m.textContent=e.message}}
+/* --- pomiary lamp --- */
+function pmKab(){const s=byN($("pmS").value),k=$("pmK").value;$("pmK").innerHTML=s?Array.from({length:s.kab},(_,i)=>`<option value="${i+1}"${String(i+1)===k?" selected":""}>Kabina ${i+1}</option>`).join(""):""}
+async function pmLoad(){svSel("pmS",false);if(!$("pmD").value)$("pmD").value=B.dzis;pmKab();
+ $("pmTab").innerHTML=`<tr><td class="l note">Wczytuję…</td></tr>`;try{pmDraw(await api("pomiary",ses.token,$("pmS").value))}catch(e){$("pmMsg").textContent=e.message}}
+function pmDraw(l){const ja=ses?.imie,o=!!ses?.szef;
+ $("pmTab").innerHTML=l.length?`<tr><th class="l">Data</th><th>Kabina</th><th>Godziny łóżka</th>${POMP.map(p=>`<th>${p[1]}</th>`).join("")}<th class="l">Uwagi</th><th class="l">Kto</th><th></th></tr>`+l.map(p=>`<tr><td class="l">${esc(p.data)}</td><td>${esc(p.kabina)}</td><td>${lic(p.godziny)}</td>${POMP.map(f=>`<td>${lic(p[f[0]])}</td>`).join("")}<td class="l">${esc(p.uwagi||"")}</td><td class="l">${esc(p.kto)}</td><td>${o||p.kto===ja?`<button type="button" class="x" data-pmdel="${esc(p.id)}" aria-label="Usuń pomiar">×</button>`:""}</td></tr>`).join("")
+  :`<tr><td class="l note">Brak pomiarów w tym salonie.</td></tr>`}
+$("pmS").addEventListener("change",()=>{pmKab();pmLoad()});
+async function pmAdd(){const m=$("pmMsg"),o={salon:$("pmS").value,kabina:$("pmK").value,data:$("pmD").value,godziny:$("pmH").value,uwagi:$("pmU").value};POMP.forEach(f=>o[f[0]]=$("pm_"+f[0]).value);
+ m.textContent="Zapisuję…";try{pmDraw(await api("dodajPomiar",ses.token,o));["pmH","pmU"].concat(POMP.map(f=>"pm_"+f[0])).forEach(i=>$(i).value="");m.textContent="Zapisane: kabina "+o.kabina+"."}catch(e){m.textContent=e.message}}
+async function pmDel(id){try{pmDraw(await api("usunPomiar",ses.token,id));if(ses?.szef)pmLoad()}catch(e){$("pmMsg").textContent=e.message}}
+/* --- salony – łóżka --- */
+async function lzLoad(){svSel("lzS",false);$("lzMsg").textContent="Wczytuję…";try{lzDraw(await api("lozka",ses.token,$("lzS").value));$("lzMsg").textContent=""}catch(e){$("lzMsg").textContent=e.message}}
+const LZG=[["dl","Długie lampy"],["ha","Halogeny"],["ra","Opalacze na ramiona"]];
+function lzPoziom(pz){pz=pz||{};const w=f=>{const x=pz[f];return x?`<b>${lic(x.v)}</b>`:"–"};
+ return `<table class="lzp" style="width:auto;font-size:14px;margin-bottom:4px">${LZG.map(g=>`<tr><td class="l" style="padding:2px 8px 2px 0">${g[1]}</td><td style="padding:2px 6px">UVA ${w(g[0]+"UVA")}</td><td style="padding:2px 6px">UVB ${w(g[0]+"UVB")}</td></tr>`).join("")}</table>`}
+function lzDraw(l){LZ=l;$("lzTab").innerHTML=l.map(k=>{const p=k.pomiar;
+ return `<section class="lzk" style="margin-bottom:12px"><div class="dh"><h2 style="margin:0">Kabina ${k.kabina}</h2>${has(k.godziny)?`<span class="note"><b style="font-size:17px;color:var(--ink)">${lic(k.godziny)} h</b> · sprawdzone ${esc(k.godzinyData)}</span>`:`<span class="note">godziny: brak</span>`}</div>
+ <div class="g" style="margin-top:8px"><div><label>Łóżko (model)</label><input data-lzm="${k.kabina}" value="${esc(k.lozko)}" placeholder="np. Ergoline 600"></div><div><label>Uwagi</label><input data-lzu="${k.kabina}" value="${esc(k.uwagi)}"></div></div>
+ <p class="lab" style="margin:10px 0 4px">Poziom lamp</p>${p?lzPoziom(k.poziom)+`<span class="note">ostatni pomiar ${esc(p.data)} · ${esc(p.kto)}</span>`:`<span class="note">jeszcze nie mierzone</span>`}
+ <div style="margin-top:8px"><button type="button" class="ghost" data-lzsave="${k.kabina}">Zapisz łóżko</button></div></section>`}).join("")}
+$("lzS").addEventListener("change",lzLoad);
+async function lzSave(k){$("lzMsg").textContent="Zapisuję…";try{lzDraw(await api("zapiszLozko",ses.token,$("lzS").value,{kabina:k,lozko:document.querySelector(`[data-lzm="${k}"]`).value,uwagi:document.querySelector(`[data-lzu="${k}"]`).value}));$("lzMsg").textContent="Zapisane: kabina "+k+"."}catch(e){$("lzMsg").textContent=e.message}}
+/* --- biuro: profile serwisantów --- */
+function svpDraw(l){SVP=l;B.serwisanci=l.map(p=>p.imie);
+ $("svpList").innerHTML=l.length?l.map((p,i)=>`<li style="grid-template-columns:minmax(0,1fr) auto 44px"><span><b>${esc(p.imie)}</b><br><span class="note">serwisant${p.tel?" · "+esc(p.tel):""}${p.email?" · "+esc(p.email):""}${p.blokadaDo?" · zablokowany do "+esc(p.blokadaDo)+" (zapisz nowy PIN, żeby odblokować)":""}</span></span><span class="note"><button type="button" class="ghost" style="min-height:30px;padding:2px 10px" data-svped="${i}">Edytuj</button></span><button type="button" class="x" data-svpdel="${esc(p.imie)}" aria-label="Usuń ${esc(p.imie)}">×</button></li>`).join(""):`<li class="empty">Nie ma jeszcze serwisanta.</li>`}
+function svpForm(p){svpEdit=p?p.imie:null;$("svpImie").value=p?p.imie:"";$("svpPin").value="";$("svpPin").placeholder=p?"bez zmiany":"4 do 8 cyfr";$("svpTel").value=p?.tel||"";$("svpMail").value=p?.email||"";$("svpAdd").textContent=p?"Zapisz zmiany":"+ Dodaj serwisanta";$("svpCancel").hidden=!p}
+async function svpAdd(){const m=$("svpMsg");m.textContent="Zapisuję…";try{svpDraw(await api("zapiszSerwisanta",ses.token,{imie:$("svpImie").value,pin:$("svpPin").value,tel:$("svpTel").value,email:$("svpMail").value,stare:svpEdit}));svpForm(null);m.textContent="Zapisano."}catch(e){m.textContent=e.message}}
+async function svpDel(n){try{svpDraw(await api("usunSerwisanta",ses.token,n))}catch(e){$("svpMsg").textContent=e.message}}
+
 /* ---------- start ---------- */
 (async()=>{applyOwner();try{const c=JSON.parse(ls.get("bs_B")||"null");if(c&&c.salony&&c.dzis)B=c}catch(e){}
  if(B){const st=B.dzis;odswiezStart().then(()=>{if(!B)return;if(view==="home")renderHome();if(view==="szef")renderB();if(B.dzis!==st&&ses&&cur)enterSalon()})}else await odswiezStart();if(!B)return;
  $("aSalon").innerHTML=`<option value="">Wszystkie salony</option>`+opts(SN(),"");initDoc();
  try{const s=JSON.parse(ss.get("bs_ses")||"null");if(s&&s.token){ses=s;cur=s.cur||null}}catch(e){}
  if(ses&&ses.szef){if(cur)enterSalon();else show("prz");return}
+ if(ses&&ses.serwis){show("serw");return}
  if(ses&&ses.panel){mod="pn";enterSalon();return}
  if(ses&&cur){enterSalon();return}
  ses=null;let szef=false;try{await new Promise(r=>google.script.url.getLocation(l=>{szef=l&&l.parameter&&"szef" in l.parameter;r()}))}catch(e){}
