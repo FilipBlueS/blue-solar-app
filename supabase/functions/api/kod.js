@@ -49,6 +49,7 @@ const SH = {
   kpr:   {name:"Karty pracy", cols:["id","Pracownica","Miesiąc","Status studentki/ucznia","Stawka","Zaliczki","poprawki godzin (nie edytuj)","Zapisano"]},
   roz:   {name:"Różnice do wyjaśnienia", cols:["id","Salon","Data","Rodzaj","Kasa","Powinno być","Policzone","Różnica","Zgłosiła","Dotyczy zmiany","Pracownica tej zmiany","Przyczyna","Status","Przypisano do","Rozstrzygnął","Kiedy","dane (nie edytuj)","Historia"]},
   ostrz: {name:"Ostrzeżenia", cols:["id","Dodano","Autor","Pracownica","Treść","Ważne do","Zmieniono"]},
+  skg: {name:"Skargi i pytania", cols:["id","Dodano","Nadawczyni (szyfr)","Imię (gdy jawnie)","Rodzaj","Treść","Odpowiedź","Odpowiedział(a)","Odpowiedziano","Odpowiedź przeczytana"]},
   dok:   {name:"Dokumenty pracownic", cols:["id","Dodano","Pracownica","Tytuł","Opis","Plik (id)","Nazwa pliku","Wymaga podpisu","Otwarto","Podpisano","Podpis (id pliku)","Skrót SHA-256 dokumentu"]}
 };
 
@@ -764,12 +765,42 @@ function usunDodatkowe(token, id) {
 }
 function dodatkoweBiuro(token) { wymagajSzefa_(sesja_(token)); return rows_('dod').filter(r => r[0]).map(r => ({data: r[1], salon: r[2], imie: r[3], opis: r[4], kiedy: r[5], zdjecia: num(r[6]), filmiki: num(r[7])})).reverse().slice(0, 100); }
 
+/* ================= SKARGI I PYTANIA (Filip 2026-12-10) =================
+   Pracownica w panelu wysyła skargę albo pytanie do biura. Domyślnie anonimowo; może zaznaczyć „pokaż moje imię”.
+   Przy anonimowej wiadomości w arkuszu NIE ma imienia – jest tylko szyfr (SHA-256 z tajną solą), po którym aplikacja
+   pokazuje pracownicy jej własne wiadomości i odpowiedzi. Biuro odpowiada, nie wiedząc, kto napisał. */
+const SKG_RODZ = ['Skarga', 'Pytanie'];
+function skgSzyfr_(imie) { return 'k:' + hex(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sol_() + '|skarga|' + imie, Utilities.Charset.UTF_8)); }
+function mojeSkargi_(imie) { const k = skgSzyfr_(imie);
+  return rows_('skg').filter(r => r[0] && r[2] === k).map(r => ({id: r[0], dodano: r[1], jawnie: !!r[3], rodzaj: r[4], tresc: r[5], odpowiedz: r[6], ktoOdp: r[7], kiedyOdp: r[8], przeczytana: !!r[9]})).reverse(); }
+function mojeSkargi(token) { const s = sesja_(token); if (s.szef) throw new Error('To panel pracownicy.');
+  const l = mojeSkargi_(s.imie), nowe = l.filter(x => x.odpowiedz && !x.przeczytana).map(x => x.id);
+  if (nowe.length) withLock_(() => { const all = rows_('skg'); all.forEach((r, i) => { if (nowe.indexOf(r[0]) >= 0 && !r[9]) sheet_('skg').getRange(i + 2, 10).setValue(teraz().slice(0, 16)); }); });
+  return l; }
+function wyslijSkarge(token, o) {
+  const s = sesja_(token); if (s.szef) throw new Error('To wysyłają pracownice.');
+  const tresc = String(o && o.tresc || '').trim().slice(0, 3000); if (!tresc) throw new Error('Wpisz treść.');
+  const rodz = SKG_RODZ.indexOf(o.rodzaj) >= 0 ? o.rodzaj : 'Pytanie', jawnie = !!o.jawnie;
+  const id = Utilities.getUuid().slice(0, 12);
+  sheet_('skg').appendRow([id, teraz().slice(0, 16), skgSzyfr_(s.imie), jawnie ? s.imie : '', rodz, tresc, '', '', '', '']);
+  powiadom_((rodz === 'Skarga' ? 'Nowa skarga' : 'Nowe pytanie') + ' od ' + (jawnie ? s.imie : 'pracownicy (anonimowo)') + '. Odpowiedz w aplikacji: Biuro → Skargi i pytania.');
+  return mojeSkargi_(s.imie);
+}
+function skargiBiuro(token) { wymagajSzefa_(sesja_(token));
+  return rows_('skg').filter(r => r[0]).map(r => ({id: r[0], dodano: r[1], imie: r[3] || '', rodzaj: r[4], tresc: r[5], odpowiedz: r[6], ktoOdp: r[7], kiedyOdp: r[8], przeczytana: !!r[9]})).reverse().slice(0, 200); }
+function odpowiedzSkarge(token, id, tekst) {
+  const s = sesja_(token); wymagajSzefa_(s); tekst = String(tekst || '').trim().slice(0, 3000); if (!tekst) throw new Error('Wpisz odpowiedź.');
+  withLock_(() => { const all = rows_('skg'), i = all.findIndex(r => r[0] === id); if (i < 0) throw new Error('Nie ma takiej wiadomości.');
+    sheet_('skg').getRange(i + 2, 7, 1, 4).setValues([[tekst, s.imie, teraz().slice(0, 16), '']]); });
+  return skargiBiuro(token);
+}
+
 /* ================= PANEL PRACOWNICY ================= */
 function mojPanel(token) {
   const s = sesja_(token); if (s.szef) throw new Error('To panel pracownicy.');
   const karty = wszystkieKarty_(ostatnie_()).filter(c => c.pracownica === s.imie).sort((a, b) => a.data < b.data ? 1 : -1).slice(0, 20);
   const ok = w => !w || !w.porownanie ? null : !w.zle.length;
-  return {imie: s.imie, salon: s.salon, ogloszenia: ogloszenia(token, ''), ostrzezenia: mojeOstrzezenia_(s.imie), dodatkowe: dodatkowe(token), dokumenty: mojeDok(token).filter(d => d.podpis && !d.podpisano).length,
+  return {imie: s.imie, salon: s.salon, ogloszenia: ogloszenia(token, ''), ostrzezenia: mojeOstrzezenia_(s.imie), dodatkowe: dodatkowe(token), dokumenty: mojeDok(token).filter(d => d.podpis && !d.podpisano).length, skargiNowe: mojeSkargi_(s.imie).filter(x => x.odpowiedz && !x.przeczytana).length,
     zmiany: karty.map(c => ({data: c.data, salon: c.salon, status: c.status, otwarcie: ok(werdykt_(c, 'open', false)), zamkniecie: c.status === 'zamknieta' ? ok(werdykt_(c, 'close', false)) : null}))};
 }
 
@@ -1370,4 +1401,4 @@ function eksportSupabase_(token, salonN, y) {
 export const __SH = SH;
 export const __cron = { sprawdzZamkniecia };
 export function __reset() { _rows = {}; _hdrOk = null; for (const k in _hdr) delete _hdr[k]; _karty = null; _kartyOd = ''; _rozM = null; }
-export const __fns = { start, zaloguj, zalogujBiuro, zalogujPanel, powiadomienia, przeczytajPowiadomienia, biuro, zapiszBiuro, usunBiuro, odblokuj, logowania, kafelkiSzefa, roznice, rozstrzygnijRoznice, dopiszKorekte, korekty, dzien, zapiszKarte, ogloszenia, przeczytaj, ogloszeniaBiuro, dodajOgloszenie, usunOgloszenie, ostrzezeniaBiuro, zapiszOstrzezenie, usunOstrzezenie, dodatkowe, dodajDodatkowe, usunDodatkowe, dodatkoweBiuro, mojPanel, kp, kpDodaj, kpUsun, rozpiska, poprawka, kartyDok, pracownice, zapiszPracownice, usunPracownice, eksport: eksportSupabase_, mojeDok, dokSzef, dokDodaj, dokUsun, dokPlik, dokPodpisz, dokPodpis, usterki, zglosUsterke, zmienUsterke, rokPracy, dyspozycyjnosc, zapiszDyspozycyjnosc, grafik, zapiszZmiane, usunZmiane, kopiujGrafik, lukiTydzien, zadaniaDzis, odhaczZadanie, czystoscMiesiac, zapiszZadaniaCzystosci, kartaPracy, zapiszKartePracy, ranking };
+export const __fns = { start, zaloguj, zalogujBiuro, zalogujPanel, powiadomienia, przeczytajPowiadomienia, biuro, zapiszBiuro, usunBiuro, odblokuj, logowania, kafelkiSzefa, roznice, rozstrzygnijRoznice, dopiszKorekte, korekty, dzien, zapiszKarte, ogloszenia, przeczytaj, ogloszeniaBiuro, dodajOgloszenie, usunOgloszenie, ostrzezeniaBiuro, zapiszOstrzezenie, usunOstrzezenie, dodatkowe, dodajDodatkowe, usunDodatkowe, dodatkoweBiuro, mojeSkargi, wyslijSkarge, skargiBiuro, odpowiedzSkarge, mojPanel, kp, kpDodaj, kpUsun, rozpiska, poprawka, kartyDok, pracownice, zapiszPracownice, usunPracownice, eksport: eksportSupabase_, mojeDok, dokSzef, dokDodaj, dokUsun, dokPlik, dokPodpisz, dokPodpis, usterki, zglosUsterke, zmienUsterke, rokPracy, dyspozycyjnosc, zapiszDyspozycyjnosc, grafik, zapiszZmiane, usunZmiane, kopiujGrafik, lukiTydzien, zadaniaDzis, odhaczZadanie, czystoscMiesiac, zapiszZadaniaCzystosci, kartaPracy, zapiszKartePracy, ranking };

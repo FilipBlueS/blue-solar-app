@@ -273,6 +273,7 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
     <button type="button" data-v="pdok" aria-pressed="false">Dokumenty pracownic</button>
     <button type="button" data-v="prac" aria-pressed="false">Pracownice</button>
     <button type="button" data-v="ogl" aria-pressed="false">Ogłoszenia</button>
+    <button type="button" data-v="skg" aria-pressed="false">Skargi i pytania<span class="cnt" id="skgBadge" hidden></span></button>
     <button type="button" data-v="biuro" aria-pressed="false">Biuro<span class="cnt" id="powBadge" hidden></span></button>
   </nav>
 </div></header>
@@ -348,6 +349,7 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
     <button type="button" data-m="aw" aria-pressed="false">Usterki</button>
     <button type="button" data-m="kpr" aria-pressed="false" data-wonly>Karta pracy</button>
     <button type="button" data-m="os" aria-pressed="false" data-wonly>Ostrzeżenia<span class="cnt" id="osBadge" hidden></span></button>
+    <button type="button" data-m="sk" aria-pressed="false" data-wonly>Skargi i pytania<span class="cnt" id="skBadge" hidden></span></button>
   </div>
 
   <!-- KARTA DZIENNA -->
@@ -558,6 +560,18 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
     <section id="pnOstrzSec" style="max-width:720px"><h2>Ostrzeżenia <span class="note" id="pnOstrzIle"></span></h2><p class="hint">Od biura. Znikają same po podanym terminie.</p><ul class="dlist" id="pnOstrz"></ul></section>
     <p class="msg" id="osMsg" role="status"></p>
   </div>
+  <!-- SKARGI I PYTANIA (Filip 2026-12-10) -->
+  <div id="m-sk" hidden>
+    <section style="max-width:720px"><h2>Skarga albo pytanie do szefostwa</h2>
+      <p class="hint">Domyślnie wiadomość jest anonimowa: szefostwo nie widzi, kto ją wysłał, ale może odpowiedzieć. Odpowiedź zobaczysz tutaj.</p>
+      <div class="g"><div><label for="skRodz">Rodzaj</label><select id="skRodz"><option>Pytanie</option><option>Skarga</option></select></div></div>
+      <div class="fld"><label for="skTresc">Treść</label><textarea id="skTresc" rows="4"></textarea></div>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:600;margin:6px 0 12px"><input type="checkbox" id="skJawnie" style="width:22px;height:22px"> Pokaż szefostwu moje imię</label>
+      <button type="button" class="save dark" id="skSend">Wyślij</button>
+      <p class="msg" id="skMsg" role="status"></p>
+    </section>
+    <section style="max-width:720px;margin-top:18px"><h2>Moje wiadomości</h2><ul class="dlist" id="skList"></ul></section>
+  </div>
   <!-- MÓJ PANEL (pracownica bez salonu) -->
   <div id="m-pn" hidden>
     <div class="docs">
@@ -655,6 +669,13 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
 </div>
 
 <!-- OGŁOSZENIA (Filip 2026-12-09: osobna zakładka, do salonu albo do wybranych osób) -->
+<div id="v-skg" hidden>
+  <section style="max-width:820px"><h2>Skargi i pytania od pracownic</h2>
+    <p class="hint">Anonimowe wiadomości nie pokazują imienia. Możesz odpowiedzieć każdej – odpowiedź trafi do panelu osoby, która napisała.</p>
+    <p class="msg" id="skgMsg" role="status"></p>
+    <ul class="dlist" id="skgList"></ul>
+  </section>
+</div>
 <div id="v-ogl" hidden>
   <div class="docs">
     <section>
@@ -838,7 +859,7 @@ const apiRaw1=async(fn,...a)=>{let r;try{r=await fetch(API_URL,{method:"POST",he
 if(r.blad!==undefined){const m=String(r.blad);if(m.startsWith("SESJA")){wyloguj();throw new Error("Sesja wygasła. Zaloguj się ponownie.")}throw new Error(m)}return r.wynik};
 const apiRaw=async(fn,...a)=>{for(let i=0;;i++){try{return await apiRaw1(fn,...a)}catch(e){if(i>=4||!ZAJETY.test(e.message))throw e;await new Promise(r=>setTimeout(r,1000*(i+1)+Math.random()*1500))}}};
 /* Filip 2026-12-07: wpisana awaria „przez chwilę się nie przenosiła”. Każdy odczyt (rozpiska, kafelki, inny dzień) najpierw czeka, aż ostatnie wpisy trafią do arkusza. */
-const CZYT=["roznice","ostrzezeniaBiuro","korekty","start","ranking","dodatkoweBiuro","dzien","kp","ogloszenia","dodatkowe","mojeDok","mojPanel","zadaniaDzis","grafik","dyspozycyjnosc","usterki","kartaPracy","lukiTydzien","kafelkiSzefa","powiadomienia","logowania","pracownice","rozpiska","kartyDok","czystoscMiesiac"];
+const CZYT=["roznice","skargiBiuro","ostrzezeniaBiuro","korekty","start","ranking","dodatkoweBiuro","dzien","kp","ogloszenia","dodatkowe","mojeDok","mojPanel","zadaniaDzis","grafik","dyspozycyjnosc","usterki","kartaPracy","lukiTydzien","kafelkiSzefa","powiadomienia","logowania","pracownice","rozpiska","kartyDok","czystoscMiesiac"];
 const MEMC={};const memClear=()=>{for(const k in MEMC)delete MEMC[k]};
 const api=async(fn,...a)=>{if(fn!=="zapiszKarte"&&typeof czekajNaZapis==="function")await czekajNaZapis();if(!CZYT.includes(fn))memClear();return apiRaw(fn,...a)};
 /* płynność: pokaż od razu ostatnio pobrane dane, a świeże dociągnij w tle (rysuje drugi raz tylko, gdy coś się zmieniło) */
@@ -880,11 +901,11 @@ const DNI=["niedziela","poniedziałek","wtorek","środa","czwartek","piątek","s
 const dlugo=d=>{const x=new Date(d+"T12:00:00");return `${DNI[x.getDay()]}, ${x.getDate()} ${MIESD[x.getMonth()]} ${x.getFullYear()}`};
 
 /* ---------- nawigacja ---------- */
-const VIEWS=["home","login","szef","prz","salon","dok","pdok","prac","biuro","ogl","graf","aw","kpr","rank"];
+const VIEWS=["home","login","szef","prz","salon","dok","pdok","prac","biuro","ogl","skg","graf","aw","kpr","rank"];
 function show(v){if(typeof flush==="function")flush();view=v;VIEWS.forEach(x=>$("v-"+x).hidden=x!==v);applyOwner();
  document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v||(v==="salon"&&b.dataset.v==="prz")));
  $("bar").hidden=!(v==="salon"&&mod==="kd");
- if(v==="home")renderHome();if(v==="prz")odswiezStart().then(renderTiles);if(v==="dok"){if(cur&&SN().includes(cur))$("dSalon").value=cur;renderDoc()}if(v==="pdok")pdLoad();if(v==="prac")loadStaff();if(v==="salon")renderSalon();if(v==="biuro")biuroLoad();if(v==="ogl")oglBLoad();if(v==="graf")grLoad();if(v==="aw")awbLoad();if(v==="kpr")kbLoad();if(v==="rank")rkLoad();if(v==="szef")renderB();if(ses?.szef&&wlasc())powBadgeLoad();window.scrollTo(0,0)}
+ if(v==="home")renderHome();if(v==="prz")odswiezStart().then(renderTiles);if(v==="dok"){if(cur&&SN().includes(cur))$("dSalon").value=cur;renderDoc()}if(v==="pdok")pdLoad();if(v==="prac")loadStaff();if(v==="salon")renderSalon();if(v==="biuro")biuroLoad();if(v==="ogl")oglBLoad();if(v==="skg")skgLoad();if(v==="graf")grLoad();if(v==="aw")awbLoad();if(v==="kpr")kbLoad();if(v==="rank")rkLoad();if(v==="szef")renderB();if(ses?.szef&&wlasc())powBadgeLoad();window.scrollTo(0,0)}
 const wlasc=()=>!!ses?.szef&&(ses.rola||"szef")==="szef";
 function applyOwner(){const o=!!ses?.szef;document.body.classList.toggle("boss",o);
  $("nav").hidden=!o;$("badge").hidden=!o;$("who").hidden=!ses;$("navRozp").hidden=!wlasc();$("navRank").hidden=!wlasc();$("badge").textContent=wlasc()?"PANEL SZEFA":"BIURO";
@@ -939,12 +960,12 @@ function enterSalon(){$("kdData").value=B.dzis;$("kpData").value=B.dzis;kp.karta
 
 function renderSalon(){const o=!!ses?.szef,pn=!!ses?.panel;$("sName").textContent=pn?"Mój panel":cur;
  $("sEyebrow").textContent=o?"Podgląd salonu":pn?ses.imie:"Salon";$("sDate").textContent=o?"":dlugo(B.dzis);$("sBack").hidden=!o;
- const allowed=o?["kd","kp","gc","aw"]:pn?["pn","gp","dy","kpr","dd","md","os"]:["gc","kd","kp","gp","aw"]/* Filip 2026-12-08: „Co zrobiłam dodatkowo”, karta pracy, dyspozycyjność i dokumenty tylko w panelu pracownicy */;if(!allowed.includes(mod))mod=allowed[0];
+ const allowed=o?["kd","kp","gc","aw"]:pn?["pn","gp","dy","kpr","dd","md","os","sk"]:["gc","kd","kp","gp","aw"]/* Filip 2026-12-08: „Co zrobiłam dodatkowo”, karta pracy, dyspozycyjność i dokumenty tylko w panelu pracownicy */;if(!allowed.includes(mod))mod=allowed[0];
  {const mb=q=>document.querySelector('#mods [data-m="'+q+'"]');mb("gp").textContent=pn?"Grafik pracy":"Grafik";
   /* Filip 2026-12-09: w panelu dwie osobne zakładki obok siebie, zaraz po „Mój panel” */
   if(pn){mb("pn").after(mb("gp"));mb("gp").after(mb("dy"))}else{mb("gc").after(mb("gp"));mb("aw").before(mb("gp"))}}document.querySelectorAll("#mods button").forEach(b=>{b.hidden=!allowed.includes(b.dataset.m);b.setAttribute("aria-pressed",b.dataset.m===mod)});
- ["kd","kp","md","gp","dy","gc","pn","dd","aw","kpr","os"].forEach(m=>$("m-"+m).hidden=m!==mod);$("bar").hidden=mod!=="kd";
- if(mod==="kd")loadDay();if(mod==="kp")kpLoad();if(mod==="md")mdLoad();if(mod==="pn")pnLoad();if(mod==="os")osLoad();if(mod==="dd")ddLoad();if(mod==="gc")zdLoad();if(mod==="gp")gpLoad();if(mod==="dy"){if(!$("dyMies").value)$("dyMies").value=nextM(B.dzis.slice(0,7));dyLoad()}if(mod==="aw")awLoad();if(mod==="kpr")kprLoad($("kprBox"),"");
+ ["kd","kp","md","gp","dy","gc","pn","dd","aw","kpr","os","sk"].forEach(m=>$("m-"+m).hidden=m!==mod);$("bar").hidden=mod!=="kd";
+ if(mod==="kd")loadDay();if(mod==="kp")kpLoad();if(mod==="md")mdLoad();if(mod==="pn")pnLoad();if(mod==="os")osLoad();if(mod==="sk")skLoad();if(mod==="dd")ddLoad();if(mod==="gc")zdLoad();if(mod==="gp")gpLoad();if(mod==="dy"){if(!$("dyMies").value)$("dyMies").value=nextM(B.dzis.slice(0,7));dyLoad()}if(mod==="aw")awLoad();if(mod==="kpr")kprLoad($("kprBox"),"");
  if(o)$("oglBox").innerHTML="";else if(mod!=="pn")oglLoad();else oglDraw()}
 
 /* ========== KARTA DZIENNA ========== */
@@ -1255,7 +1276,7 @@ async function osLoad(){$("osMsg").textContent="Wczytuję…";try{const d=await 
 async function pnLoad(){$("pnMsg").textContent="Wczytuję…";try{const d=await api("mojPanel",ses.token);OGL=d.ogloszenia;oglDraw();osDraw(d.ostrzezenia);
  const ic=v=>v===null?`<span class="chip">–</span>`:v?`<span class="chip ok">✓ zgadza się</span>`:`<span class="chip bad">✗ nie zgadza się</span>`;
  $("pnZm").innerHTML=d.zmiany.length?d.zmiany.map(z=>`<li><div><b>${esc(dlugo(z.data))}</b><span class="note">${esc(z.salon)}</span></div><div class="note">Otwarcie ${ic(z.otwarcie)} · Zamknięcie ${ic(z.zamkniecie)}</div></li>`).join(""):`<li class="empty">Nie masz jeszcze zapisanych zmian.</li>`;
- $("mdBadge").textContent=d.dokumenty;$("mdBadge").hidden=!d.dokumenty;$("pnMsg").textContent=""}catch(e){$("pnMsg").textContent=e.message}}
+ $("mdBadge").textContent=d.dokumenty;$("mdBadge").hidden=!d.dokumenty;$("skBadge").textContent=d.skargiNowe||0;$("skBadge").hidden=!d.skargiNowe;$("pnMsg").textContent=""}catch(e){$("pnMsg").textContent=e.message}}
 
 /* ========== CO ZROBIŁAM DODATKOWO ========== */
 async function ddLoad(){const pn=!!ses?.panel;$("ddSalBox").hidden=!pn;$("ddMsg").textContent="";
@@ -1271,7 +1292,7 @@ let bEdit=null,BIO=[];
 async function biuroLoad(){const wl=wlasc();$("powSec").hidden=!wl;$("bioSec").hidden=!wl;
  $("wImie").innerHTML=`<option value="">— wybierz —</option>`+[...new Set(B.pracownice.map(p=>p.imie))].sort((x,y)=>x.localeCompare(y,"pl")).map(n=>`<option>${esc(n)}</option>`).join("");wForm(null);
  const run=async(fn,draw)=>{try{draw(await api(fn,ses.token))}catch(e){}};
- lukiLoad();await Promise.all([run("roznice",rozDraw),run("ostrzezeniaBiuro",wDraw),run("dodatkoweBiuro",ddbDraw),run("logowania",drawLog)].concat(wl?[run("powiadomienia",powDraw),run("biuro",bioDraw)]:[]))}
+ lukiLoad();api("skargiBiuro",ses.token).then(l=>{const n=l.filter(x=>!x.odpowiedz).length;$("skgBadge").textContent=n;$("skgBadge").hidden=!n}).catch(()=>{});await Promise.all([run("roznice",rozDraw),run("ostrzezeniaBiuro",wDraw),run("dodatkoweBiuro",ddbDraw),run("logowania",drawLog)].concat(wl?[run("powiadomienia",powDraw),run("biuro",bioDraw)]:[]))}
 let ROZ=null;
 const rzDm=d=>d?d.slice(8)+"."+d.slice(5,7):"–";
 function rozItem(x,act){const kor=x.rodzaj==="korekta",c=x.roznica<0?"neg":x.roznica>0?"pos":"";
@@ -1292,6 +1313,14 @@ $("rozSec").addEventListener("click",async e=>{const b=e.target.closest("[data-r
  if(st==="przypisana"){o.imie=document.querySelector(`[data-rzi="${CSS.escape(id)}"]`)?.value||"";if(!o.imie){m.textContent="Wybierz osobę z listy „Przypisz do…”.";return}}
  m.textContent="Zapisuję…";b.disabled=true;try{rozDraw(await api("rozstrzygnijRoznice",ses.token,id,o));m.textContent="Zapisane."}catch(err){m.textContent=err.message;b.disabled=false}});
 function oDraw(l){$("oList").innerHTML=l.length?l.map(o=>`<li><div><b style="white-space:pre-wrap">${esc(o.tresc)}</b><span class="note">${esc(o.dodano)} · ${esc(o.autor)} · ${o.dla&&o.dla.length?"do: "+esc(o.dla.join(", ")):esc(o.salon||"wszystkie salony")}${o.wazneDo?" · ważne do "+esc(o.wazneDo.split("-").reverse().join(".")):""}</span><span class="note">Przeczytały: ${o.przeczytaly.length?esc(o.przeczytaly.join(", ")):"jeszcze nikt"}</span></div><button type="button" class="ghost" data-odel="${esc(o.id)}">Usuń</button></li>`).join(""):`<li class="empty">Brak ogłoszeń.</li>`}
+/* --- skargi i pytania (Filip 2026-12-10) --- */
+const skItem=(x,biuro)=>`<li style="display:block${biuro&&!x.odpowiedz?";border-left:4px solid #e67e22;padding-left:10px":""}"><div><b>${esc(x.rodzaj)}</b> <span class="note">${esc(x.dodano)}${biuro?" · "+(x.imie?"od: "+esc(x.imie):"anonimowo"):x.jawnie?" · z imieniem":" · anonimowo"}</span></div><div style="white-space:pre-wrap;margin:6px 0">${esc(x.tresc)}</div>${x.odpowiedz?`<div style="background:#eef5ee;border-radius:8px;padding:8px 10px;white-space:pre-wrap"><b>Odpowiedź</b> <span class="note">${esc(x.ktoOdp)} · ${esc(x.kiedyOdp)}${biuro&&x.przeczytana?" · przeczytana":""}</span><br>${esc(x.odpowiedz)}</div>`:biuro?"":`<span class="note">Czeka na odpowiedź.</span>`}${biuro?`<div class="fld" style="margin-top:8px"><textarea rows="2" id="skgO_${esc(x.id)}" placeholder="${x.odpowiedz?"Zmień odpowiedź…":"Twoja odpowiedź…"}"></textarea></div><button type="button" class="save" data-skgodp="${esc(x.id)}">${x.odpowiedz?"Zapisz nową odpowiedź":"Odpowiedz"}</button>`:""}</li>`;
+function skDraw(l){$("skList").innerHTML=l.length?l.map(x=>skItem(x,false)).join(""):`<li class="empty">Nie wysłałaś jeszcze żadnej wiadomości.</li>`;$("skBadge").hidden=true}
+async function skLoad(){$("skMsg").textContent="";try{skDraw(await api("mojeSkargi",ses.token))}catch(e){$("skMsg").textContent=e.message}}
+async function skSend(){const m=$("skMsg"),b=$("skSend");m.textContent="Wysyłam…";b.disabled=true;try{skDraw(await api("wyslijSkarge",ses.token,{rodzaj:$("skRodz").value,tresc:$("skTresc").value,jawnie:$("skJawnie").checked}));$("skTresc").value="";$("skJawnie").checked=false;m.textContent="Wysłane."}catch(e){m.textContent=e.message}b.disabled=false}
+function skgDraw(l){const n=l.filter(x=>!x.odpowiedz).length;$("skgBadge").textContent=n;$("skgBadge").hidden=!n;$("skgList").innerHTML=l.length?l.map(x=>skItem(x,true)).join(""):`<li class="empty">Brak wiadomości.</li>`}
+async function skgLoad(){$("skgMsg").textContent="Wczytuję…";try{skgDraw(await api("skargiBiuro",ses.token));$("skgMsg").textContent=""}catch(e){$("skgMsg").textContent=e.message}}
+async function skgOdp(id){const m=$("skgMsg");m.textContent="Zapisuję…";try{skgDraw(await api("odpowiedzSkarge",ses.token,id,$("skgO_"+id).value));m.textContent="Odpowiedź wysłana."}catch(e){m.textContent=e.message}}
 async function oglBLoad(){$("oSalon").innerHTML=`<option value="">Wszystkie salony</option>`+opts(SN(),"");
  $("oOsoby").innerHTML=[...new Set(B.pracownice.map(p=>p.imie))].sort((x,y)=>x.localeCompare(y,"pl")).map(n=>`<label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" value="${esc(n)}"> ${esc(n)}</label>`).join("");oDoKogo();
  try{oDraw(await api("ogloszeniaBiuro",ses.token))}catch(e){$("oMsg").textContent=e.message}}
@@ -1389,6 +1418,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
  else if(b.id==="ddAdd")ddAdd();
  else if(b.dataset.ddel)arm(b,"Na pewno?",()=>ddDel(b.dataset.ddel));
  else if(b.id==="oAdd")oAdd();
+ else if(b.id==="skSend")skSend();
+ else if(b.dataset.skgodp)skgOdp(b.dataset.skgodp);
  else if(b.dataset.odel)arm(b,"Na pewno?",()=>oDel(b.dataset.odel));
  else if(b.id==="wAdd")wAdd();
  else if(b.id==="wCancel")wForm(null);
