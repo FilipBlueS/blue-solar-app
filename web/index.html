@@ -1004,6 +1004,9 @@ function rowHTMLed(type,r,i){
  if(type==="aw")return `<div class="row"><input type="number" inputmode="numeric" data-t="aw" data-i="${i}" data-f="kabina" value="${esc(r.kabina)}" placeholder="Nr kabiny" aria-label="Nr kabiny">${amt}${x}<input class="wide" data-t="aw" data-i="${i}" data-f="powod" value="${esc(r.powod)}" placeholder="Powód / komentarz" aria-label="Powód"><span></span>${k}</div>`;
  if(type==="ps")return `<div class="row"><div class="seg wide" role="group" aria-label="Kierunek"><button type="button" data-t="ps" data-i="${i}" data-kier="do sejfu" aria-pressed="${r.kierunek==="do sejfu"}">Z kasy do sejfu</button><button type="button" data-t="ps" data-i="${i}" data-kier="do kasy" aria-pressed="${r.kierunek==="do kasy"}">Z sejfu do kasy</button></div>${x}${amt}${k}</div>`;
  return `<div class="row"><div class="seg wide" role="group" aria-label="Rodzaj"><button type="button" data-t="wp" data-i="${i}" data-typ="Wpłata" aria-pressed="${r.typ==="Wpłata"}">Wpłata</button><button type="button" data-t="wp" data-i="${i}" data-typ="Wypłata" aria-pressed="${r.typ==="Wypłata"}">Wypłata</button><button type="button" data-t="wp" data-i="${i}" data-typ="Zaliczka" aria-pressed="${r.typ==="Zaliczka"}">Zaliczka</button></div>${x}${amt}${k}<span></span><input class="wide" data-t="wp" data-i="${i}" data-f="powod" value="${esc(r.powod)}" placeholder="Powód" aria-label="Powód"></div>`}
+/* Filip 2026-12-10: w każdej sekcji zawsze jest pusta pozycja z przyciskiem „Zatwierdź” (dopóki zmiana nie jest zamknięta) */
+const ROW_T=["kos","per","nap","aw","wp","ps"];
+function ensureBlank(t){if(S.status==="zamknieta")return;if(!S[t].some(r=>r.ok===false))S[t].push(blank[t]())}
 function renderRows(t){$(t).innerHTML=S[t].map((r,i)=>rowHTML(t,r,i)).join("");S[t].forEach(r=>delete r.nowy)}
 function sums(){const z=()=>Object.fromEntries(KASY.map(k=>[k,0]));const o={kos:z(),per:z(),aw:z(),wp:z(),ps:z(),kG:0,kK:0,pG:0,pK:0,aw_:0,wp_:0};
  S.kos.forEach(r=>{const a=num(r.kwota);if(r.plat==="Karta")o.kK+=a;else{o.kG+=a;o.kos[r.kasa||"kasa 1"]+=a}});
@@ -1073,7 +1076,7 @@ function fill(d){S.status=d.status;S.openAt=d.otwarcieGodzina||null;S.wO=d.wOtwa
  if(d.status!=="zamknieta"&&!S.kos.length)S.kos=[blank.kos()];
  $("asMsg").textContent=dr&&dr.pending?"Przywrócono wpisy zapamiętane w telefonie.":"";
  if(dr&&dr.pending)setTimeout(autosave,300);
- renderRows("kos");renderRows("per");renderRows("nap");renderRows("aw");renderRows("wp");renderRows("ps");renderCounts();paint()}
+ ROW_T.forEach(t=>{ensureBlank(t);renderRows(t)});document.querySelectorAll("#m-kd [data-add]").forEach(b=>b.hidden=S.status!=="zamknieta");renderCounts();paint()}
 async function loadDay(){asLast="";$("kdMsg").textContent="Wczytuję…";$("openMsg").textContent="";
  try{fill(await api("dzien",ses.token,cur,$("kdData").value||B.dzis));$("kdMsg").textContent=""}catch(e){$("kdMsg").textContent=e.message}}
 const bezOk=r=>{const o={...r};delete o.ok;delete o.nowy;return o};
@@ -1096,7 +1099,7 @@ F.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.ok){const t=b.dataset.ok,r=S[t][+b.dataset.i],fl=$("fl_"+t);
   if(!has(r.kwota)||!num(r.kwota)){fl.style.color="#c0392b";fl.textContent="Wpisz kwotę.";return}
   if(t==="kos"&&!r.nazwa){fl.style.color="#c0392b";fl.textContent="Wybierz produkt.";return}
-  r.ok=true;r.nowy=true;renderRows(t);paint();markDirty();fl.style.color="";fl.textContent="✓ Dodano "+ROW_NAZWA[t]+(r.nazwa?": "+r.nazwa:"")+" ("+zl(Math.abs(num(r.kwota)))+")";clearTimeout(fl._t);fl._t=setTimeout(()=>fl.textContent="",6000);return}
+  r.ok=true;r.nowy=true;ensureBlank(t);renderRows(t);paint();markDirty();fl.style.color="";fl.textContent="✓ Dodano "+ROW_NAZWA[t]+(r.nazwa?": "+r.nazwa:"")+" ("+zl(Math.abs(num(r.kwota)))+")";clearTimeout(fl._t);fl._t=setTimeout(()=>fl.textContent="",6000);return}
  if(b.dataset.edit){const t=b.dataset.edit;S[t][+b.dataset.i].ok=false;renderRows(t);paint();return}
  if(b.dataset.add){S[b.dataset.add].push(blank[b.dataset.add]());renderRows(b.dataset.add);paint();$(b.dataset.add).lastElementChild?.querySelector("select,input")?.focus();return}
  if(b.dataset.del){const t=b.dataset.del,i=+b.dataset.i,r=S[t].splice(i,1)[0];renderRows(t);paint();undoShow(t,i,r);return}
