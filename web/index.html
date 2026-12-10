@@ -749,7 +749,7 @@ td.ed input{width:6.5em;min-height:34px;padding:4px 6px;text-align:right;font-si
         <h3>Podsumowanie godzin</h3>
         <ul class="plist" id="grSuma"></ul>
         <h3>Luki w grafiku</h3>
-        <p class="hint">Dni otwarte bez nikogo w grafiku. Podpowiedź: kto zaznaczył dostępność i ma jeszcze wolne godziny. Kliknij imię, żeby wpisać.</p>
+        <p class="hint">Dni otwarte bez nikogo w grafiku. Podpowiedź: najpierw osoby, które zaznaczyły dostępność; jeśli nikt nie zaznaczył – osoby, które mogą pracować w tym salonie i tego dnia nie pracują. Kliknij imię, żeby wpisać.</p>
         <ul class="dlist" id="grLuki"></ul>
       </section>
       <section><h3 id="grTyt">Grafik</h3><div id="grDniH"></div><ul class="calg" id="grDni"></ul></section>
@@ -1557,7 +1557,7 @@ function grDraw(){const g=GR,m=g.miesiac,by={};g.zmiany.forEach(z=>(by[z.data]=b
  $("grSuma").innerHTML=`<li style="grid-template-columns:minmax(0,1fr) auto"><b>Razem w salonie</b><b>${String(Math.round(tot*100)/100).replace(".",",")} h</b></li>`+imiona.filter(n=>g.suma[n]||(g.godzinyWszedzie||{})[n]).map(n=>{const w=(g.godzinyWszedzie||{})[n]||0,x=dy[n]||{},mn=num(x.min),mx=num(x.max),flag=x.max&&w>mx?"bad":x.min&&w<mn?"fix":"";
   return `<li style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(n)}<br><span class="note">we wszystkich salonach ${String(w).replace(".",",")} h${x.min||x.max?` · min ${esc(x.min||"–")} / max ${esc(x.max||"–")}`:""}</span></span><span>${String(g.suma[n]||0).replace(".",",")} h ${flag?`<span class="chip ${flag}">${flag==="bad"?"ponad max":"poniżej min"}</span>`:""}</span></li>`}).join("");
  const luki=(g.luki||[]).filter(l=>l.data>=B.dzis);
- const lk0=luki.filter(l=>!l.kto.length),lk1=luki.filter(l=>l.kto.length);$("grLuki").innerHTML=luki.length?(lk0.length?`<li><div><b>Nikt nie zaznaczył dostępności (${lk0.length})</b><span class="note">${lk0.map(l=>`${+l.data.slice(8)} ${dzT(l.data)}`).join(" · ")}</span></div></li>`:"")+lk1.map(l=>`<li><div><b>${esc(dlugo(l.data))}</b><span class="note">${l.kto.length?"Może przyjść: "+l.kto.map(k=>`<button type="button" class="linkbtn" data-gsug="${esc(l.data)}|${esc(k.imie)}|${esc(k.od)}|${esc(k.do)}">${esc(k.imie)}${k.od?" "+esc(k.od)+"–"+esc(k.do):""}</button>${k.staly?" (stały salon)":" (zastępstwa)"}`).join(", "):""}</span></div></li>`).join(""):`<li class="empty">Brak luk od dziś do końca miesiąca.</li>`;
+ const lk0=luki.filter(l=>!l.kto.length),lk1=luki.filter(l=>l.kto.length);$("grLuki").innerHTML=luki.length?(lk0.length?`<li><div><b>Nikt nie zaznaczył dostępności (${lk0.length})</b><span class="note">${lk0.map(l=>`${+l.data.slice(8)} ${dzT(l.data)}`).join(" · ")}</span></div></li>`:"")+lk1.map(l=>`<li><div><b>${esc(dlugo(l.data))}</b><span class="note">${l.kto.length?"Może przyjść: "+l.kto.map(k=>`<button type="button" class="linkbtn" data-gsug="${esc(l.data)}|${esc(k.imie)}|${esc(k.od)}|${esc(k.do)}">${esc(k.imie)}${k.od?" "+esc(k.od)+"–"+esc(k.do):""}</button>${k.staly?" (stały salon)":" (zastępstwa)"}${k.bezDysp?" – nie zaznaczyła dostępności":""}`).join(", "):""}</span></div></li>`).join(""):`<li class="empty">Brak luk od dziś do końca miesiąca.</li>`;
  dyTabDraw()}
 function dyTabDraw(){const g=GR,m=g.miesiac,d=dniM(m);
  $("grDy").innerHTML=`<tr><th class="l">Pracownica</th><th>Min</th><th>Max</th>${d.map(x=>`<th>${+x.slice(8)}<br>${dzT(x)}</th>`).join("")}</tr>`+(g.dysp||[]).map(p=>`<tr><td class="l">${esc(p.imie)}</td><td>${esc(p.min)}</td><td>${esc(p.max)}</td>${d.map(x=>{const v=p.dni[x];if(!v)return "<td></td>";const s=v.st[0];
@@ -1613,7 +1613,7 @@ $("awBList").addEventListener("click",async e=>{const b=e.target.closest("[data-
  $("awBMsg").textContent="Zapisuję…";try{AWB=await api("zmienUsterke",ses.token,b.dataset.asave,o);awbDraw();$("awBMsg").textContent="Zapisane."}catch(x){$("awBMsg").textContent=x.message}});
 
 /* --- biuro: luki w najbliższym tygodniu --- */
-async function lukiLoad(){try{const l=await api("lukiTydzien",ses.token);$("lukiSec").hidden=!l.length;$("lukiList").innerHTML=l.map(x=>`<li><div><b>${esc(dlugo(x.data))} · ${esc(x.salon)}</b><span class="note">${x.kto.length?"Może przyjść: "+x.kto.map(k=>esc(k.imie)).join(", "):"Nikt nie zaznaczył dostępności."}</span></div></li>`).join("")}catch(e){}}
+async function lukiLoad(){try{const l=await api("lukiTydzien",ses.token);$("lukiSec").hidden=!l.length;$("lukiList").innerHTML=l.map(x=>`<li><div><b>${esc(dlugo(x.data))} · ${esc(x.salon)}</b><span class="note">${x.kto.length?"Może przyjść: "+x.kto.map(k=>esc(k.imie)+(k.bezDysp?" (bez zaznaczonej dostępności)":"")).join(", "):"Nikt nie zaznaczył dostępności."}</span></div></li>`).join("")}catch(e){}}
 
 /* ---------- start ---------- */
 (async()=>{applyOwner();try{const c=JSON.parse(ls.get("bs_B")||"null");if(c&&c.salony&&c.dzis)B=c}catch(e){}

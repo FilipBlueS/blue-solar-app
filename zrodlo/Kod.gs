@@ -1136,16 +1136,20 @@ function zapiszDyspozycyjnosc(token, m, o, imie) {
 function zmianyGrafiku_(m) { return rows_('graf').filter(r => r[0] && r[2].slice(0, 7) === m).map(r => ({id: r[0], salon: r[1], data: r[2], imie: r[3], od: r[4], do: r[5], godziny: num(r[6])})); }
 function grafikDzis_(salonN) { const t = today(); return rows_('graf').filter(r => r[1] === salonN && r[2] === t).map(r => ({imie: r[3], od: r[4], do: r[5]})); }
 function dzienOtwarty_(d) { return new Date(d + 'T12:00:00').getDay() !== 0 && !holidays_(+d.slice(0, 4))[d]; }
-/* luki: dni otwarte bez nikogo w grafiku + podpowiedź, kto może przyjść (dostępna, nie pracuje tego dnia gdzie indziej, ma mniej godzin niż max) */
+/* luki: dni otwarte bez nikogo w grafiku + podpowiedź, kto może przyjść (dostępna, nie pracuje tego dnia gdzie indziej, ma mniej godzin niż max).
+   Filip 2026-12-10: podpowiedzi mają być zawsze – gdy nikt nie zaznaczył dostępności, podpowiadamy osoby, które mogą pracować w tym salonie
+   (stały salon albo zastępstwa), nie mają tego dnia „Niedostępna”/„Urlop”, nie pracują tego dnia i nie przekroczyły max (oznaczone bezDysp). */
 function luki_(salonN, m, zm, od, doD) {
   const dysp = imiona_().map(n => dyspWiersz_(n, m)), godz = {};
   zm.forEach(z => { godz[z.imie] = (godz[z.imie] || 0) + z.godziny; });
-  return dniMiesiaca_(m).filter(d => (!od || d >= od) && (!doD || d <= doD) && dzienOtwarty_(d) && !zm.some(z => z.salon === salonN && z.data === d)).map(d => ({
-    data: d,
-    kto: dysp.filter(x => { const v = x.dni[d]; return v && v.st === 'Dostępna' && (v.salon ? v.salon === salonN : mozeSalon_(x.imie, salonN)) && !zm.some(z => z.data === d && z.imie === x.imie) && (!has(x.max) || (godz[x.imie] || 0) < num(x.max)); })
-      .map(x => ({imie: x.imie, od: x.dni[d].od, do: x.dni[d].do, salon: x.dni[d].salon, staly: stalySalon_(x.imie) === salonN, zast: stalySalon_(x.imie) !== salonN, godziny: r2(godz[x.imie] || 0)}))
-      .sort((a, b) => (b.salon === salonN) - (a.salon === salonN) || b.staly - a.staly || a.godziny - b.godziny)
-  }));
+  const wolna = (x, d) => !zm.some(z => z.data === d && z.imie === x.imie) && (!has(x.max) || (godz[x.imie] || 0) < num(x.max));
+  const pozycja = (x, d, bez) => ({imie: x.imie, od: bez ? '' : x.dni[d].od, do: bez ? '' : x.dni[d].do, salon: bez ? '' : x.dni[d].salon, staly: stalySalon_(x.imie) === salonN, zast: stalySalon_(x.imie) !== salonN, godziny: r2(godz[x.imie] || 0), bezDysp: !!bez});
+  const sortuj = (a, b) => (b.salon === salonN) - (a.salon === salonN) || b.staly - a.staly || a.godziny - b.godziny;
+  return dniMiesiaca_(m).filter(d => (!od || d >= od) && (!doD || d <= doD) && dzienOtwarty_(d) && !zm.some(z => z.salon === salonN && z.data === d)).map(d => {
+    let kto = dysp.filter(x => { const v = x.dni[d]; return v && v.st === 'Dostępna' && (v.salon ? v.salon === salonN : mozeSalon_(x.imie, salonN)) && wolna(x, d); }).map(x => pozycja(x, d)).sort(sortuj);
+    if (!kto.length) kto = dysp.filter(x => !x.dni[d] && mozeSalon_(x.imie, salonN) && wolna(x, d)).map(x => pozycja(x, d, true)).sort(sortuj);
+    return {data: d, kto: kto};
+  });
 }
 function grafik(token, salonN, m) {
   const s = sesja_(token); m = mOk_(m);
