@@ -48,6 +48,9 @@ const SH = {
   roz:   {name:"Różnice do wyjaśnienia", cols:["id","Salon","Data","Rodzaj","Kasa","Powinno być","Policzone","Różnica","Zgłosiła","Dotyczy zmiany","Pracownica tej zmiany","Przyczyna","Status","Przypisano do","Rozstrzygnął","Kiedy","dane (nie edytuj)","Historia"]},
   ostrz: {name:"Ostrzeżenia", cols:["id","Dodano","Autor","Pracownica","Treść","Ważne do","Zmieniono"]},
   skg: {name:"Skargi i pytania", cols:["id","Dodano","Nadawczyni (szyfr)","Imię (gdy jawnie)","Rodzaj","Treść","Odpowiedź","Odpowiedział(a)","Odpowiedziano","Odpowiedź przeczytana"]},
+  serw:  {name:"Serwisanci", cols:["Imię","PIN","Telefon","E-mail"]},
+  pom:   {name:"Pomiary lamp", cols:["id","Salon","Kabina","Data","Godziny łóżka","Długie lampy UVA","Długie lampy UVB","Halogeny UVA","Halogeny UVB","Opalacze ramion UVA","Opalacze ramion UVB","Uwagi","Serwisant","Zapisano"]},
+  loz:   {name:"Salony – łóżka", cols:["id","Salon","Kabina","Łóżko (model)","Uwagi","Zmieniono"]},
   dok:   {name:"Dokumenty pracownic", cols:["id","Dodano","Pracownica","Tytuł","Opis","Plik (id)","Nazwa pliku","Wymaga podpisu","Otwarto","Podpisano","Podpis (id pliku)","Skrót SHA-256 dokumentu"]}
 };
 
@@ -157,12 +160,16 @@ function holidays_(y){const E=easter_(y),add=n=>ymd(new Date(E.getFullYear(),E.g
   const o={};o[y+'-01-01']="NOWY ROK";o[y+'-01-06']="TRZECH KRÓLI";o[add(0)]="WIELKANOC";o[add(1)]="PONIEDZIAŁEK WIELKANOCNY";o[y+'-05-01']="ŚWIĘTO PRACY";o[y+'-05-03']="ŚWIĘTO KONSTYTUCJI";o[add(49)]="ZIELONE ŚWIĄTKI";o[add(60)]="BOŻE CIAŁO";o[y+'-08-15']="WNIEBOWZIĘCIE";o[y+'-11-01']="WSZYSTKICH ŚWIĘTYCH";o[y+'-11-11']="ŚWIĘTO NIEPODLEGŁOŚCI";o[y+'-12-24']="WIGILIA";o[y+'-12-25']="BOŻE NARODZENIE";o[y+'-12-26']="DRUGI DZIEŃ ŚWIĄT";return o}
 
 /* ================= LOGOWANIE ================= */
-function sesja_(token) {
+function sesja_(token, serwisOk) {
   const v = token && CacheService.getScriptCache().get('t_' + token);
   if (!v) throw new Error('SESJA: Zaloguj się ponownie.');
   CacheService.getScriptCache().put('t_' + token, v, 21600);
-  return JSON.parse(v);
+  const s = JSON.parse(v);
+  /* Panel serwisanta (Filip 2026-12-10): sesja serwisanta działa tylko w funkcjach serwisu (sesjaSerwis_), nigdzie indziej. */
+  if (s.serwis && !serwisOk) throw new Error('To jest panel serwisanta. Zaloguj się jako pracownica albo biuro.');
+  return s;
 }
+function sesjaSerwis_(token) { const s = sesja_(token, true); if (!s.serwis && !s.szef) throw new Error('Tylko dla serwisanta i biura.'); return s; }
 function nowaSesja_(o) { const t = Utilities.getUuid(); CacheService.getScriptCache().put('t_' + t, JSON.stringify(o), 21600); return Object.assign({token: t}, o); }
 /* s.szef = profil biura (szef albo menager). Rozpiski, raporty i profile biura tylko dla roli „szef”. */
 function wymagajSzefa_(s) { if (!s.szef) throw new Error('Tylko dla biura.'); }
@@ -197,6 +204,7 @@ function start() {
     kosmetyki: KOSMETYKI, dzis: t,
     pracownice: rows_('prac').filter(r => r[0]).map(r => ({imie: r[0], salon: r[2]})),
     biuro: biuroLista_().map(r => ({imie: r[0], rola: rola(r[1])})),
+    serwisanci: rows_('serw').filter(r => r[0]).map(r => r[0]),
     status: SALONY.map(s => { const c = karty.find(k => k.salon === s.n && k.data === t); return c ? c.status : 'brak'; })
   };
 }
@@ -1110,16 +1118,14 @@ function usterki(token, salonN) {
   return all.sort((a, b) => (a.status === 'Rozwiązany') - (b.status === 'Rozwiązany') || (a.data < b.data ? 1 : -1));
 }
 function zglosUsterke(token, salonN, o) {
-  const s = sesja_(token); wolnoSalon_(s, salonN); salon(salonN);
-  const opis = String(o && o.opis || '').trim().slice(0, 1000); if (!opis) throw new Error('Opisz, czego dotyczy problem.');
-  const kat = AW_KAT.indexOf(o.kategoria) >= 0 ? o.kategoria : 'Inne', pr = AW_PRIO.indexOf(o.priorytet) >= 0 ? o.priorytet : 'Średni';
-  const id = Utilities.getUuid().slice(0, 12);
-  withLock_(() => upsert_('aw', id, [id, salonN, today(), String(o.stanowisko || '').slice(0, 40), opis, kat, pr, 'Zgłoszony', '', '', '', '', s.imie, teraz()]));
-  if (pr === 'Krytyczny') powiadom_('Krytyczna awaria w ' + salonN + ': ' + opis.slice(0, 120) + ' (zgłosiła ' + s.imie + ')');
+  const s = sesja_(token); wolnoSalon_(s, salonN); zglosUsterke_(s, salonN, o || {});
   return usterki(token, salonN);
 }
 function zmienUsterke(token, id, o) {
-  const s = sesja_(token); wymagajSzefa_(s);
+  const s = sesja_(token); wymagajSzefa_(s); zmienUsterke_(s, id, o);
+  return usterki(token, '');
+}
+function zmienUsterke_(s, id, o) {
   withLock_(() => {
     const all = rows_('aw'), i = all.findIndex(r => r[0] === id); if (i < 0) throw new Error('Nie ma takiego zgłoszenia.');
     const r = all[i].slice(); while (r.length < SH.aw.cols.length) r.push('');
@@ -1127,10 +1133,95 @@ function zmienUsterke(token, id, o) {
     if (o.priorytet !== undefined && AW_PRIO.indexOf(o.priorytet) >= 0) r[6] = o.priorytet;
     if (o.kategoria !== undefined && AW_KAT.indexOf(o.kategoria) >= 0) r[5] = o.kategoria;
     ['termin', 'rozwiazano', 'kto', 'uwagi', 'stanowisko'].forEach(k => { if (o[k] !== undefined) r[{termin: 8, rozwiazano: 9, kto: 10, uwagi: 11, stanowisko: 3}[k]] = String(o[k]).slice(0, 500); });
-    r[13] = teraz() + ' (' + s.imie + ')';
+    if (s.serwis && r[7] === 'Rozwiązany' && !r[10]) r[10] = s.imie;
+    r[13] = teraz() + ' (' + s.imie + (s.serwis ? ', serwis' : '') + ')';
     sheet_('aw').getRange(i + 2, 1, 1, r.length).setValues([r]);
   });
-  return usterki(token, '');
+}
+function zglosUsterke_(s, salonN, o) {
+  salon(salonN);
+  const opis = String(o && o.opis || '').trim().slice(0, 1000); if (!opis) throw new Error('Opisz, czego dotyczy problem.');
+  const kat = AW_KAT.indexOf(o.kategoria) >= 0 ? o.kategoria : 'Inne', pr = AW_PRIO.indexOf(o.priorytet) >= 0 ? o.priorytet : 'Średni';
+  const id = Utilities.getUuid().slice(0, 12);
+  withLock_(() => upsert_('aw', id, [id, salonN, today(), String(o.stanowisko || '').slice(0, 40), opis, kat, pr, 'Zgłoszony', '', '', '', '', s.imie + (s.serwis ? ' (serwis)' : ''), teraz()]));
+  if (pr === 'Krytyczny') powiadom_('Krytyczna awaria w ' + salonN + ': ' + opis.slice(0, 120) + ' (zgłosił(a) ' + s.imie + ')');
+}
+
+/* ================= PANEL SERWISANTA (Filip 2026-12-10) =================
+   Serwisant loguje się imieniem i PIN-em (osobne wejście na stronie głównej). Zakładki: Awarie, Pomiary lamp, Salony – łóżka.
+   Profile serwisantów dodaje szef w Biurze. Biuro widzi wszystkie wpisy serwisu. */
+const serwLista_ = () => rows_('serw').filter(r => r[0]);
+function zalogujSerwis(imie, pin) {
+  imie = String(imie || ''); const p = serwLista_().find(r => r[0] === imie);
+  sprawdzPin_('s_' + imie, '', imie + ' (serwis)', !!p && pinOk_(p[1], pin));
+  return nowaSesja_({imie: imie, salon: '', szef: false, serwis: true});
+}
+function serwisanci(token) { wymagajWlasciciela_(sesja_(token)); const now = Date.now();
+  return serwLista_().map(r => { const b = blkGet_('s_' + r[0]); return {imie: r[0], tel: r[2], email: r[3], blokadaDo: b.until > now ? godz(b.until) : ''}; }); }
+function zapiszSerwisanta(token, o) {
+  wymagajWlasciciela_(sesja_(token)); const imie = String(o.imie || '').trim(), pin = String(o.pin || '').trim(), stare = String(o.stare || '');
+  if (!imie) throw new Error('Wpisz imię.');
+  if (!(stare && !pin)) { if (!/^\d{4,8}$/.test(pin)) throw new Error('PIN to 4 do 8 cyfr.'); if (pinSlaby_(pin)) throw new Error('Ten PIN jest za prosty (np. 1234, 0000). Wybierz inny.'); }
+  withLock_(() => { const all = serwLista_(), i = all.findIndex(r => r[0] === (stare || imie));
+    if (!stare && i >= 0) throw new Error('Taki serwisant już jest.');
+    if (stare && stare !== imie && all.some(r => r[0] === imie)) throw new Error('Taki serwisant już jest.');
+    const row = [imie, pin ? pinHash_(pin) : (i >= 0 ? all[i][1] : ''), String(o.tel || '').trim(), String(o.email || '').trim()];
+    if (i >= 0) sheet_('serw').getRange(i + 2, 1, 1, 4).setValues([row]); else sheet_('serw').appendRow(row); });
+  blkSet_('s_' + imie, null);
+  return serwisanci(token);
+}
+function usunSerwisanta(token, imie) {
+  wymagajWlasciciela_(sesja_(token));
+  withLock_(() => { const i = serwLista_().findIndex(r => r[0] === imie); if (i >= 0) sheet_('serw').deleteRow(i + 2); });
+  return serwisanci(token);
+}
+/* awarie: serwisant widzi wszystkie salony, zmienia status, zgłasza nowe */
+function serwisAwarie(token) { sesjaSerwis_(token);
+  return rows_('aw').filter(r => r[0]).map(usterkaWiersz_).sort((a, b) => (a.status === 'Rozwiązany') - (b.status === 'Rozwiązany') || (a.data < b.data ? 1 : -1)); }
+function serwisZmienAwarie(token, id, o) { const s = sesjaSerwis_(token); zmienUsterke_(s, id, o || {}); return serwisAwarie(token); }
+function serwisZglos(token, salonN, o) { const s = sesjaSerwis_(token); zglosUsterke_(s, salonN, o || {}); return serwisAwarie(token); }
+/* pomiary lamp (Filip 2026-12-10): data, godziny łóżka, UVA i UVB dla długich lamp, halogenów i opalaczy na ramiona */
+const POM_POLA = ['dlUVA', 'dlUVB', 'haUVA', 'haUVB', 'raUVA', 'raUVB'];
+function kabOk_(salonN, k) { const S = salon(salonN), n = parseInt(k, 10); if (!(n >= 1 && n <= S.kab)) throw new Error('W ' + salonN + ' są kabiny 1–' + S.kab + '.'); return n; }
+function pomiarWiersz_(r) { const o = {id: r[0], salon: r[1], kabina: +r[2] || r[2], data: r[3], godziny: r[4], uwagi: r[11], kto: r[12], zapisano: r[13]}; POM_POLA.forEach((k, i) => o[k] = r[5 + i]); return o; }
+const pomSort_ = (a, b) => a.data < b.data ? 1 : a.data > b.data ? -1 : (a.zapisano < b.zapisano ? 1 : -1);
+function pomiary(token, salonN) { sesjaSerwis_(token);
+  return rows_('pom').filter(r => r[0] && (!salonN || r[1] === salonN)).map(pomiarWiersz_).sort(pomSort_).slice(0, 300); }
+function dodajPomiar(token, o) {
+  const s = sesjaSerwis_(token); o = o || {}; const salonN = String(o.salon || ''), kab = kabOk_(salonN, o.kabina);
+  const data = /^\d{4}-\d{2}-\d{2}$/.test(String(o.data || '')) ? o.data : today(); if (data > today()) throw new Error('Data pomiaru nie może być z przyszłości.');
+  const w = ['godziny'].concat(POM_POLA).map(k => has(o[k]) && String(o[k]).trim() !== '' ? num(o[k]) : '');
+  if (w.every(x => x === '')) throw new Error('Wpisz godziny łóżka albo choć jeden pomiar.');
+  if (w.some(x => x !== '' && x < 0)) throw new Error('Wartości nie mogą być ujemne.');
+  const id = Utilities.getUuid().slice(0, 12);
+  withLock_(() => upsert_('pom', id, [id, salonN, kab, data].concat(w, [String(o.uwagi || '').trim().slice(0, 500), s.imie, teraz()])));
+  return pomiary(token, salonN);
+}
+function usunPomiar(token, id) {
+  const s = sesjaSerwis_(token); let sal = '';
+  withLock_(() => { const all = rows_('pom'), i = all.findIndex(r => r[0] === id); if (i < 0) return; sal = all[i][1];
+    if (!s.szef && (all[i][12] !== s.imie || all[i][3] < ymd(new Date(Date.now() - 7 * 864e5)))) throw new Error('Możesz usunąć tylko swój pomiar z ostatnich 7 dni.');
+    sheet_('pom').deleteRow(i + 2); });
+  return pomiary(token, s.szef ? '' : sal);
+}
+/* salony – łóżka: dla każdej kabiny model łóżka, ostatni pomiar i ostatni licznik godzin */
+function lozka(token, salonN) {
+  sesjaSerwis_(token); const S = salon(salonN), lz = rows_('loz').filter(r => r[0] && r[1] === salonN), pm = rows_('pom').filter(r => r[0] && r[1] === salonN).map(pomiarWiersz_);
+  const out = [];
+  for (let k = 1; k <= S.kab; k++) {
+    const r = lz.find(x => +x[2] === k), p = pm.filter(x => +x.kabina === k).sort(pomSort_);
+    const ost = p.find(x => POM_POLA.some(f => has(x[f]))), h = p.find(x => has(x.godziny));
+    /* poziom lamp (Filip 2026-12-10): ostatnia zmierzona wartość każdej grupy lamp, z datą */
+    const poziom = {}; POM_POLA.forEach(f => { const x = p.find(y => has(y[f])); poziom[f] = x ? {v: x[f], data: x.data} : null; });
+    out.push({kabina: k, lozko: r ? r[3] : '', uwagi: r ? r[4] : '', zmieniono: r ? r[5] : '', pomiar: ost || null, poziom: poziom, godziny: h ? h.godziny : '', godzinyData: h ? h.data : ''});
+  }
+  return out;
+}
+function zapiszLozko(token, salonN, o) {
+  const s = sesjaSerwis_(token); o = o || {}; const kab = kabOk_(salonN, o.kabina);
+  withLock_(() => { const all = rows_('loz'), i = all.findIndex(r => r[0] && r[1] === salonN && +r[2] === kab), id = i >= 0 ? all[i][0] : Utilities.getUuid().slice(0, 12);
+    upsert_('loz', id, [id, salonN, kab, String(o.lozko || '').trim().slice(0, 120), String(o.uwagi || '').trim().slice(0, 300), teraz() + ' (' + s.imie + ')']); });
+  return lozka(token, salonN);
 }
 
 /* ---------- dyspozycyjność pracownic (wzór: „Grafik dyspozycyjności”) ---------- */
